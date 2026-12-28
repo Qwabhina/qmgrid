@@ -257,12 +257,31 @@ header('Content-Type: application/json');
 try {
     $input = json_decode(file_get_contents('php://input'), true);
     
-    $page = $input['page'] ?? 1;
-    $pageSize = $input['pageSize'] ?? 10;
+    $page = filter_var($input['page'] ?? 1, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 100000]
+    ]);
+    $pageSize = filter_var($input['pageSize'] ?? 10, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 100]
+    ]);
     $search = $input['search'] ?? '';
     $sortBy = $input['sortBy'] ?? 'id';
     $sortDir = $input['sortDir'] ?? 'asc';
-    $draw = $input['draw'] ?? 1;
+    $draw = (int) ($input['draw'] ?? 1);
+
+    $sortColumns = [
+        'id' => 'id',
+        'name' => 'name',
+        'email' => 'email',
+        'department' => 'department',
+    ];
+    $sortDirections = ['asc' => 'ASC', 'desc' => 'DESC'];
+    if ($page === false || $pageSize === false || !is_string($search) ||
+        !is_string($sortBy) || !isset($sortColumns[$sortBy]) ||
+        !is_string($sortDir) || !isset($sortDirections[$sortDir])) {
+        http_response_code(400);
+        echo json_encode(['data' => [], 'total' => 0, 'draw' => $draw, 'error' => 'Invalid grid parameters']);
+        exit;
+    }
     
     $pdo = new PDO('mysql:host=localhost;dbname=mydb', $username, $password);
     
@@ -282,7 +301,7 @@ try {
     $total = $countStmt->fetchColumn();
     
     // Build main query
-    $orderClause = "ORDER BY $sortBy $sortDir";
+    $orderClause = 'ORDER BY ' . $sortColumns[$sortBy] . ' ' . $sortDirections[$sortDir];
     $offset = ($page - 1) * $pageSize;
     $limitClause = "LIMIT $pageSize OFFSET $offset";
     
@@ -299,12 +318,13 @@ try {
     ]);
     
 } catch (Exception $e) {
+    error_log($e->getMessage());
     http_response_code(500);
     echo json_encode([
         'data' => [],
         'total' => 0,
         'draw' => $input['draw'] ?? 1,
-        'error' => $e->getMessage()
+        'error' => 'Unable to load employees'
     ]);
 }
 ?>

@@ -6,7 +6,7 @@
  * comprehensive export functionality (CSV, Excel, PDF, Print), and native server-side processing
  * support with zero dependencies.
  * 
- * @version 2.1.0
+ * @version 0.2.0
  * @author Qwabhina McFynn
  * @license MIT
  * @since 1.0.0
@@ -152,7 +152,6 @@ const EXPORT_FORMATS = {
  * server-side processing support. Built with vanilla JavaScript and zero dependencies.
  * 
  * @author Qwabhina McFynn
- * @version 2.0.0
  * @since 1.0.0
  */
 class QMGrid {
@@ -307,8 +306,21 @@ class QMGrid {
                     pdf: 'Export PDF',
                     print: 'Print Table'
                 }
-            },
-            ...options
+            }
+        };
+        const defaults = this.config;
+        this.config = {
+            ...defaults,
+            ...options,
+            ajax: { ...defaults.ajax, ...options.ajax },
+            serverResponse: { ...defaults.serverResponse, ...options.serverResponse },
+            exportOptions: { ...defaults.exportOptions, ...options.exportOptions },
+            language: {
+                ...defaults.language,
+                ...options.language,
+                paginate: { ...defaults.language.paginate, ...(options.language && options.language.paginate) },
+                export: { ...defaults.language.export, ...(options.language && options.language.export) }
+            }
         };
 
         // Internal state
@@ -317,6 +329,8 @@ class QMGrid {
         this.sortDirection = 'asc';
         this.searchTerm = '';
         this.selectedRows = new Set();
+        this.selectedDataIndices = new Set();
+        this.filteredDataIndices = [];
         this.filteredData = [];
         this.originalData = [];
         this.searchTimeout = null;
@@ -328,7 +342,7 @@ class QMGrid {
         this.isLoading = false;
         this.currentRequest = null;
         this.requestId = 0;
-        this.retryCount = 0;
+        this.serverPageOffset = 0;
 
         this.init();
     }
@@ -346,7 +360,7 @@ class QMGrid {
         } else {
             // Client-side initialization
             this.originalData = [...this.config.data];
-            this.filteredData = [...this.config.data];
+            this.applyFilters();
         }
         
         this.createStructure();
@@ -372,7 +386,7 @@ class QMGrid {
                 <div class="qmgrid-controls">
                     <div class="qmgrid-length">
                         <label>
-                            ${this.config.language.lengthMenu.replace('_MENU_', `
+                            ${this.escapeHtml(this.config.language.lengthMenu).replace('_MENU_', () => `
                                 <select class="page-size-select">
                                     <option value="5">5</option>
                                     <option value="10" ${this.config.pageSize === 10 ? 'selected' : ''}>10</option>
@@ -386,7 +400,7 @@ class QMGrid {
                     ${this.config.searchable ? `
                         <div class="qmgrid-search">
                             <label>
-                                ${this.config.language.search}
+                                ${this.escapeHtml(this.config.language.search)}
                                 <input type="search" class="search-input" placeholder="Search..." 
                                        aria-label="Search table data" autocomplete="off">
                             </label>
@@ -402,10 +416,10 @@ class QMGrid {
                                     Export
                                 </button>
                                 <div class="export-menu">
-                                    <button class="export-option" data-format="csv">${this.config.language.export.csv}</button>
-                                    <button class="export-option" data-format="excel">${this.config.language.export.excel}</button>
-                                    <button class="export-option" data-format="pdf">${this.config.language.export.pdf}</button>
-                                    <button class="export-option" data-format="print">${this.config.language.export.print}</button>
+                                    <button class="export-option" data-format="csv">${this.escapeHtml(this.config.language.export.csv)}</button>
+                                    <button class="export-option" data-format="excel">${this.escapeHtml(this.config.language.export.excel)}</button>
+                                    <button class="export-option" data-format="pdf">${this.escapeHtml(this.config.language.export.pdf)}</button>
+                                    <button class="export-option" data-format="print">${this.escapeHtml(this.config.language.export.print)}</button>
                                 </div>
                             </div>
                         </div>
@@ -422,18 +436,18 @@ class QMGrid {
                     <span>Loading...</span>
                 </div>
                 <div class="qmgrid-empty" style="display: none;" role="status" aria-live="polite">
-                    ${this.config.emptyMessage}
+                    ${this.escapeHtml(this.config.emptyMessage)}
                 </div>
             </div>
             ${this.config.pagination ? `
                 <div class="qmgrid-footer">
                     <div class="qmgrid-info"></div>
                     <div class="qmgrid-pagination">
-                        <button class="page-btn first-page" title="${this.config.language.paginate.first}">&laquo;</button>
-                        <button class="page-btn prev-page" title="${this.config.language.paginate.previous}">&lsaquo;</button>
+                        <button class="page-btn first-page" title="${this.escapeHtml(this.config.language.paginate.first)}">&laquo;</button>
+                        <button class="page-btn prev-page" title="${this.escapeHtml(this.config.language.paginate.previous)}">&lsaquo;</button>
                         <div class="page-numbers"></div>
-                        <button class="page-btn next-page" title="${this.config.language.paginate.next}">&rsaquo;</button>
-                        <button class="page-btn last-page" title="${this.config.language.paginate.last}">&raquo;</button>
+                        <button class="page-btn next-page" title="${this.escapeHtml(this.config.language.paginate.next)}">&rsaquo;</button>
+                        <button class="page-btn last-page" title="${this.escapeHtml(this.config.language.paginate.last)}">&raquo;</button>
                     </div>
                 </div>
             ` : ''}
@@ -504,7 +518,14 @@ class QMGrid {
             const selectAllCell = document.createElement('th');
             selectAllCell.className = 'select-column';
             if (this.config.multiSelect) {
-                selectAllCell.innerHTML = '<input type="checkbox" class="select-all-checkbox">';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'select-all-checkbox';
+                checkbox.setAttribute('aria-label', 'Select all rows');
+                checkbox.checked = this.selectedRows.size > 0 && this.selectedRows.size === this.filteredData.length;
+                checkbox.indeterminate = this.selectedRows.size > 0 && !checkbox.checked;
+                checkbox.disabled = this.filteredData.length === 0;
+                selectAllCell.appendChild(checkbox);
             }
             headerRow.appendChild(selectAllCell);
         }
@@ -545,28 +566,8 @@ class QMGrid {
 
         emptyDiv.style.display = 'none';
         
-        // For server-side processing, filteredData already contains the correct page data
-        // For client-side processing, we need to slice the data for pagination
-        let pageData;
-        let startIndex;
-        
-        if (this.config.serverSide) {
-            // Server already sent the correct page data
-            pageData = this.filteredData;
-            startIndex = (this.currentPage - 1) * this.config.pageSize;
-            console.log('Server-side renderBody:', {
-                currentPage: this.currentPage,
-                pageSize: this.config.pageSize,
-                filteredDataLength: this.filteredData.length,
-                startIndex: startIndex,
-                pageDataLength: pageData.length
-            });
-        } else {
-            // Client-side pagination - slice the data
-            startIndex = this.config.pagination ? (this.currentPage - 1) * this.config.pageSize : 0;
-            const endIndex = this.config.pagination ? startIndex + this.config.pageSize : this.filteredData.length;
-            pageData = this.filteredData.slice(startIndex, endIndex);
-        }
+        const pageData = this.getVisibleRows();
+        const startIndex = this.config.serverSide ? this.serverPageOffset : this.getClientPageOffset();
 
         tbody.innerHTML = '';
         
@@ -586,6 +587,7 @@ class QMGrid {
                 checkbox.type = this.config.multiSelect ? 'checkbox' : 'radio';
                 checkbox.name = this.config.multiSelect ? '' : 'row-select';
                 checkbox.className = 'row-select-checkbox';
+                checkbox.setAttribute('aria-label', `Select row ${startIndex + index + 1}`);
                 checkbox.checked = this.selectedRows.has(startIndex + index);
                 selectCell.appendChild(checkbox);
                 tr.appendChild(selectCell);
@@ -597,8 +599,8 @@ class QMGrid {
                 
                 let cellValue = this.getCellValue(row, column.key);
                 
-                if (column.render && typeof column.render === 'function') {
-                    cellValue = this.safeRender(column.render, cellValue, row, startIndex + index);
+                if (typeof column.render === 'function') {
+                    this.renderCell(td, column, cellValue, row, startIndex + index);
                 } else if (column.type === 'date' && cellValue) {
                     try {
                         cellValue = new Date(cellValue).toLocaleDateString();
@@ -623,7 +625,9 @@ class QMGrid {
                     }
                 }
 
-                td.innerHTML = cellValue || '';
+                if (typeof column.render !== 'function') {
+                    td.textContent = cellValue == null ? '' : cellValue;
+                }
                 
                 if (column.className) {
                     td.className += ' ' + column.className;
@@ -634,6 +638,16 @@ class QMGrid {
 
             tbody.appendChild(tr);
         });
+    }
+
+    getClientPageOffset() {
+        return this.config.pagination ? (this.currentPage - 1) * this.config.pageSize : 0;
+    }
+
+    getVisibleRows() {
+        if (this.config.serverSide || !this.config.pagination) return this.filteredData;
+        const start = this.getClientPageOffset();
+        return this.filteredData.slice(start, start + this.config.pageSize);
     }
 
     getCellValue(row, key) {
@@ -655,17 +669,20 @@ class QMGrid {
         return row[key] !== undefined && row[key] !== null ? row[key] : '';
     }
 
-    safeRender(renderFn, value, row, index) {
+    renderCell(cell, column, value, row, index) {
         try {
-            const result = renderFn(value, row, index);
-            if (typeof result !== 'string' && typeof result !== 'number') {
-                console.warn('Render function should return string or number, got:', typeof result);
-                return String(result || '');
+            const render = column.render;
+            const result = render(value, row, index);
+            if (result instanceof Node) {
+                cell.appendChild(result);
+            } else if (column.renderHtml === true && typeof result === 'string') {
+                cell.innerHTML = result;
+            } else {
+                cell.textContent = result == null ? '' : result;
             }
-            return result;
         } catch (error) {
             console.error('Error in custom render function:', error);
-            return String(value || '');
+            cell.textContent = value == null ? '' : value;
         }
     }
 
@@ -950,14 +967,26 @@ class QMGrid {
     }
 
     applyFilters() {
-        this.filteredData = this.originalData.filter(row => {
-            if (!this.searchTerm) return true;
-            
-            return this.config.columns.some(column => {
+        this.filteredDataIndices = [];
+        this.originalData.forEach((row, index) => {
+            const matches = !this.searchTerm || this.config.columns.some(column => {
                 const value = this.getCellValue(row, column.key);
-                return value && value.toString().toLowerCase().includes(this.searchTerm);
+                return value != null && String(value).toLowerCase().includes(this.searchTerm);
             });
+            if (matches) this.filteredDataIndices.push(index);
         });
+        if (this.sortColumn) {
+            this.filteredDataIndices.sort((a, b) => {
+                const left = this.getCellValue(this.originalData[a], this.sortColumn);
+                const right = this.getCellValue(this.originalData[b], this.sortColumn);
+                const order = left < right ? -1 : left > right ? 1 : 0;
+                return this.sortDirection === 'desc' ? -order : order;
+            });
+        }
+        this.filteredData = this.filteredDataIndices.map(index => this.originalData[index]);
+        this.syncSelectedRows();
+        const lastPage = this.config.pagination ? Math.ceil(this.filteredData.length / this.config.pageSize) : 1;
+        this.currentPage = Math.min(this.currentPage, Math.max(1, lastPage));
     }
 
     setData(data) {
@@ -967,15 +996,16 @@ class QMGrid {
         
         if (this.config.serverSide) {
             console.warn('setData() called with server-side processing enabled. This will switch to client-side mode for this data.');
-            // Temporarily switch to client-side for this data
+            this.cancelServerRequest();
+            this.hideLoading();
             this.config.serverSide = false;
         }
         
         this.originalData = [...data];
         this.config.data = data;
-        this.applyFilters();
         this.currentPage = 1;
-        this.selectedRows.clear();
+        this.selectedDataIndices.clear();
+        this.applyFilters();
         this.render();
         this.emit(EVENTS.DATA_CHANGE, { data });
         return this;
@@ -1000,7 +1030,7 @@ class QMGrid {
     }
 
     removeRow(index) {
-        if (typeof index !== 'number' || index < 0 || index >= this.originalData.length) {
+        if (!Number.isInteger(index) || index < 0 || index >= this.originalData.length) {
             console.warn(`Invalid row index: ${index}`);
             return this;
         }
@@ -1012,18 +1042,10 @@ class QMGrid {
         
         const removedRow = this.originalData.splice(index, 1)[0];
         this.config.data.splice(index, 1);
-        this.selectedRows.delete(index);
-        
-        // Update selected row indices after removal
-        const newSelectedRows = new Set();
-        this.selectedRows.forEach(selectedIndex => {
-            if (selectedIndex > index) {
-                newSelectedRows.add(selectedIndex - 1);
-            } else if (selectedIndex < index) {
-                newSelectedRows.add(selectedIndex);
-            }
-        });
-        this.selectedRows = newSelectedRows;
+        this.selectedDataIndices.delete(index);
+        this.selectedDataIndices = new Set(Array.from(this.selectedDataIndices, selectedIndex =>
+            selectedIndex > index ? selectedIndex - 1 : selectedIndex
+        ));
         
         this.applyFilters();
         this.render();
@@ -1032,7 +1054,7 @@ class QMGrid {
     }
 
     updateRow(index, newData) {
-        if (typeof index !== 'number' || index < 0 || index >= this.originalData.length) {
+        if (!Number.isInteger(index) || index < 0 || index >= this.originalData.length) {
             console.warn(`Invalid row index: ${index}`);
             return this;
         }
@@ -1083,16 +1105,7 @@ class QMGrid {
             this.currentPage = 1; // Reset to first page on sort
             this.loadServerData();
         } else {
-            this.filteredData.sort((a, b) => {
-                const aVal = this.getCellValue(a, column);
-                const bVal = this.getCellValue(b, column);
-                
-                let result = 0;
-                if (aVal < bVal) result = -1;
-                else if (aVal > bVal) result = 1;
-                
-                return this.sortDirection === 'desc' ? -result : result;
-            });
+            this.applyFilters();
             this.render();
         }
 
@@ -1139,15 +1152,14 @@ class QMGrid {
     }
 
     selectRow(index, selected) {
-        if (!this.config.multiSelect) {
-            this.selectedRows.clear();
-        }
-        
-        if (selected) {
-            this.selectedRows.add(index);
-        } else {
-            this.selectedRows.delete(index);
-        }
+        const localIndex = this.config.serverSide ? index - this.serverPageOffset : index;
+        if (!Number.isInteger(localIndex) || localIndex < 0 || localIndex >= this.filteredData.length) return this;
+        const selection = this.config.serverSide ? this.selectedRows : this.selectedDataIndices;
+        const key = this.config.serverSide ? index : this.filteredDataIndices[index];
+        if (selected && !this.config.multiSelect) selection.clear();
+        if (selected) selection.add(key);
+        else selection.delete(key);
+        if (!this.config.serverSide) this.syncSelectedRows();
         
         this.render();
         this.emit(EVENTS.ROW_SELECT, { index, selected, selectedRows: Array.from(this.selectedRows) });
@@ -1155,13 +1167,15 @@ class QMGrid {
     }
 
     selectAll(selected) {
+        const selection = this.config.serverSide ? this.selectedRows : this.selectedDataIndices;
         if (selected) {
             this.filteredData.forEach((_, index) => {
-                this.selectedRows.add(index);
+                selection.add(this.config.serverSide ? index + this.serverPageOffset : this.filteredDataIndices[index]);
             });
         } else {
-            this.selectedRows.clear();
+            selection.clear();
         }
+        if (!this.config.serverSide) this.syncSelectedRows();
         
         this.render();
         this.emit('selectAll', { selected, selectedRows: Array.from(this.selectedRows) });
@@ -1169,11 +1183,22 @@ class QMGrid {
     }
 
     getSelectedRows() {
-        return Array.from(this.selectedRows).map(index => this.filteredData[index]).filter(Boolean);
+        if (this.config.serverSide) {
+            return Array.from(this.selectedRows, index => this.filteredData[index - this.serverPageOffset]);
+        }
+        return Array.from(this.selectedDataIndices, index => this.originalData[index]);
+    }
+
+    syncSelectedRows() {
+        this.selectedRows.clear();
+        this.filteredDataIndices.forEach((dataIndex, index) => {
+            if (this.selectedDataIndices.has(dataIndex)) this.selectedRows.add(index);
+        });
     }
 
     clearSelection() {
         this.selectedRows.clear();
+        this.selectedDataIndices.clear();
         this.render();
         this.emit('selectionClear');
         return this;
@@ -1201,183 +1226,130 @@ class QMGrid {
      * @private
      */
     async loadServerData() {
-        if (!this.config.ajax.url) {
-            console.error('Server-side processing enabled but no URL provided');
-            return;
-        }
-
-        // Cancel any existing request
-        if (this.currentRequest) {
-            this.currentRequest.abort();
-        }
-
-        // Prevent concurrent requests
-        if (this.isLoading) {
-            return;
-        }
+        const ajax = this.config.ajax;
+        const mapping = this.config.serverResponse;
+        const retryAttempts = Number.isInteger(ajax.retryAttempts) && ajax.retryAttempts >= 0
+            ? ajax.retryAttempts : DEFAULTS.MAX_RETRY_ATTEMPTS;
+        const retryDelay = ajax.retryDelay == null ? DEFAULTS.RETRY_DELAY : ajax.retryDelay;
+        this.cancelServerRequest();
+        const request = new AbortController();
+        this.currentRequest = request;
+        const isCurrent = () => this.currentRequest === request;
+        const params = {
+            page: this.currentPage,
+            pageSize: this.config.pageSize,
+            search: this.searchTerm,
+            sortBy: this.sortColumn,
+            sortDir: this.sortDirection,
+            draw: ++this.requestId
+        };
+        const eventData = { page: params.page, search: params.search, sort: params.sortBy, direction: params.sortDir };
 
         this.isLoading = true;
         this.showLoading();
-        this.emit(EVENTS.SERVER_REQUEST_START, { 
-            page: this.currentPage,
-            search: this.searchTerm,
-            sort: this.sortColumn,
-            direction: this.sortDirection
-        });
-
         try {
-            const requestId = ++this.requestId;
-            const params = {
-                page: this.currentPage,
-                pageSize: this.config.pageSize,
-                search: this.searchTerm,
-                sortBy: this.sortColumn,
-                sortDir: this.sortDirection,
-                draw: requestId // Request identifier for tracking
-            };
+            this.emit(EVENTS.SERVER_REQUEST_START, eventData);
+            if (!isCurrent()) return;
+            const requestData = ajax.data ? ajax.data(params) : params;
+            if (!isCurrent() || (ajax.beforeSend && ajax.beforeSend(requestData, params) === false)) return;
 
-            // Allow custom data transformation
-            const requestData = this.config.ajax.data 
-                ? this.config.ajax.data(params) 
-                : params;
-
-            // Call beforeSend callback if provided
-            if (this.config.ajax.beforeSend && typeof this.config.ajax.beforeSend === 'function') {
-                const shouldContinue = this.config.ajax.beforeSend(requestData, params);
-                if (shouldContinue === false) {
-                    this.isLoading = false;
-                    this.hideLoading();
-                    return;
+            let result;
+            for (let attempt = 0; isCurrent(); attempt++) {
+                try {
+                    result = await this.fetchServerPage(ajax, mapping, requestData, params.draw, request.signal);
+                    break;
+                } catch (error) {
+                    if (!isCurrent()) return;
+                    if (attempt >= retryAttempts) throw error;
+                    await this.waitForRetry(retryDelay * (attempt + 1), request.signal);
                 }
             }
+            if (!isCurrent() || !result) return;
 
-            const controller = new AbortController();
-            this.currentRequest = controller;
-
-            const requestOptions = {
-                method: this.config.ajax.method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...this.config.ajax.headers
-                },
-                signal: controller.signal
-            };
-
-            // Set timeout
-            const timeoutId = setTimeout(() => {
-                controller.abort();
-            }, this.config.ajax.timeout);
-
-            if (this.config.ajax.method !== 'GET') {
-                requestOptions.body = JSON.stringify(requestData);
-            }
-
-            const url = this.config.ajax.method === 'GET' 
-                ? `${this.config.ajax.url}?${new URLSearchParams(this.flattenObject(requestData))}`
-                : this.config.ajax.url;
-
-            const response = await fetch(url, requestOptions);
-            clearTimeout(timeoutId);
-            
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
-            }
-
-            const result = await response.json();
-
-            // Validate response draw/request ID if provided
-            const responseDraw = this.getNestedValue(result, this.config.serverResponse.draw);
-            if (responseDraw && responseDraw !== requestId) {
-                console.warn('Response draw ID mismatch, ignoring stale response');
-                return;
-            }
-
-            // Handle server response structure
-            const data = this.getNestedValue(result, this.config.serverResponse.data);
-            const total = this.getNestedValue(result, this.config.serverResponse.totalRecords);
-            const error = this.getNestedValue(result, this.config.serverResponse.error);
-
-            if (error) {
-                throw new Error(error);
-            }
-
-            if (!Array.isArray(data)) {
-                throw new Error('Server response data is not an array');
-            }
-
-            // Update internal state
+            const { data, total } = result;
             this.originalData = [...data];
             this.filteredData = [...data];
-            this.totalRecords = typeof total === 'number' ? total : data.length;
-            this.retryCount = 0; // Reset retry count on success
-            
-            // Debug logging for server-side data loading
-            console.log('Server data loaded:', {
-                dataLength: data.length,
-                totalRecords: this.totalRecords,
-                currentPage: this.currentPage,
-                pageSize: this.config.pageSize
-            });
-            
+            this.totalRecords = total;
+            this.serverPageOffset = (params.page - 1) * params.pageSize;
+            this.selectedRows.clear();
             this.render();
-            this.emit(EVENTS.SERVER_DATA_LOADED, { 
-                data, 
-                total: this.totalRecords,
-                page: this.currentPage,
-                search: this.searchTerm,
-                sort: this.sortColumn,
-                direction: this.sortDirection
-            });
-
+            if (isCurrent()) this.emit(EVENTS.SERVER_DATA_LOADED, { ...eventData, data, total });
         } catch (error) {
-            if (error.name === 'AbortError') {
-                console.log('Request was cancelled');
-                return;
-            }
-
-            console.error('Failed to load server data:', error);
-            
-            // Retry logic
-            if (this.retryCount < this.config.ajax.retryAttempts) {
-                this.retryCount++;
-                console.log(`Retrying request (${this.retryCount}/${this.config.ajax.retryAttempts})...`);
-                
-                setTimeout(() => {
-                    this.loadServerData();
-                }, this.config.ajax.retryDelay * this.retryCount);
-                return;
-            }
-
-            // Call error callback if provided
-            if (this.config.ajax.error && typeof this.config.ajax.error === 'function') {
-                this.config.ajax.error(error, this.currentPage, this.searchTerm);
-            }
-
-            this.emit(EVENTS.SERVER_ERROR, { 
-                error: error.message,
-                page: this.currentPage,
-                search: this.searchTerm,
-                sort: this.sortColumn,
-                direction: this.sortDirection
-            });
-
+            if (!isCurrent()) return;
+            if (ajax.error) ajax.error(error, params.page, params.search);
+            if (isCurrent()) this.emit(EVENTS.SERVER_ERROR, { ...eventData, error: error.message });
         } finally {
-            this.isLoading = false;
-            this.hideLoading();
-            this.currentRequest = null;
-            
-            // Call complete callback if provided
-            if (this.config.ajax.complete && typeof this.config.ajax.complete === 'function') {
-                this.config.ajax.complete();
+            if (isCurrent()) {
+                this.currentRequest = null;
+                this.isLoading = false;
+                this.hideLoading();
+                if (ajax.complete) ajax.complete();
+                this.emit(EVENTS.SERVER_REQUEST_END, eventData);
             }
-            
-            this.emit(EVENTS.SERVER_REQUEST_END, {
-                page: this.currentPage,
-                search: this.searchTerm,
-                sort: this.sortColumn,
-                direction: this.sortDirection
-            });
         }
+    }
+
+    cancelServerRequest() {
+        const request = this.currentRequest;
+        this.currentRequest = null;
+        this.isLoading = false;
+        if (request) request.abort();
+    }
+
+    async fetchServerPage(ajax, mapping, data, draw, signal) {
+        const method = (ajax.method || 'GET').toUpperCase();
+        const url = new URL(ajax.url, document.baseURI);
+        const headers = new Headers(ajax.headers);
+        const options = { method, headers };
+        if (method === 'GET') {
+            Object.entries(this.flattenObject(data)).forEach(([key, value]) => {
+                if (value != null) url.searchParams.set(key, value);
+            });
+        } else {
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+            options.body = JSON.stringify(data);
+        }
+
+        const controller = new AbortController();
+        options.signal = controller.signal;
+        const abort = () => controller.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        let timedOut = false;
+        const timer = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, ajax.timeout == null ? DEFAULTS.SERVER_TIMEOUT : ajax.timeout);
+        try {
+            const response = await fetch(url.href, options);
+            if (!response.ok) throw new Error('HTTP error ' + response.status + ' ' + response.statusText);
+            const result = await response.json();
+            const responseDraw = mapping.draw ? this.getNestedValue(result, mapping.draw) : null;
+            if (responseDraw != null && String(responseDraw) !== String(draw)) return null;
+            const error = mapping.error ? this.getNestedValue(result, mapping.error) : null;
+            if (error) throw new Error(error);
+            const rows = this.getNestedValue(result, mapping.data);
+            if (!Array.isArray(rows)) throw new Error('Server response data is not an array');
+            const total = mapping.totalRecords ? this.getNestedValue(result, mapping.totalRecords) : null;
+            return { data: rows, total: Number.isFinite(total) && total >= 0 ? total : rows.length };
+        } catch (error) {
+            if (timedOut) throw new Error('Server request timed out');
+            throw error;
+        } finally {
+            clearTimeout(timer);
+            signal.removeEventListener('abort', abort);
+        }
+    }
+
+    waitForRetry(delay, signal) {
+        return new Promise(resolve => {
+            const finish = () => {
+                clearTimeout(timer);
+                signal.removeEventListener('abort', finish);
+                resolve();
+            };
+            const timer = setTimeout(finish, delay);
+            signal.addEventListener('abort', finish, { once: true });
+        });
     }
 
     /**
@@ -1474,22 +1446,9 @@ class QMGrid {
      * @private
      */
     getExportData(options) {
-        let data;
-        
-        if (options.selectedOnly && this.selectedRows.size > 0) {
-            // Export only selected rows
-            data = Array.from(this.selectedRows).map(index => this.filteredData[index]).filter(Boolean);
-        } else if (options.visibleOnly) {
-            // Export only currently visible rows (current page)
-            const startIndex = (this.currentPage - 1) * this.config.pageSize;
-            const endIndex = startIndex + this.config.pageSize;
-            data = this.filteredData.slice(startIndex, endIndex);
-        } else {
-            // Export all filtered data
-            data = [...this.filteredData];
-        }
-        
-        return data;
+        if (options.selectedOnly) return this.getSelectedRows();
+        if (options.visibleOnly) return [...this.getVisibleRows()];
+        return [...this.filteredData];
     }
 
     /**
@@ -1500,7 +1459,13 @@ class QMGrid {
      */
     exportToCSV(data, options) {
         const separator = options.csvSeparator || ',';
-        const headers = this.config.columns.map(col => col.title);
+        const escapeField = value => {
+            const field = value == null ? '' : String(value);
+            return field.includes(separator) || /["\r\n]/.test(field)
+                ? `"${field.replace(/"/g, '""')}"`
+                : field;
+        };
+        const headers = this.config.columns.map(col => escapeField(col.title));
         const rows = data.map(row => 
             this.config.columns.map(col => {
                 let value = this.getCellValue(row, col.key);
@@ -1512,13 +1477,7 @@ class QMGrid {
                     value = parseFloat(value) || 0;
                 }
                 
-                // Escape CSV values
-                value = String(value || '');
-                if (value.includes(separator) || value.includes('"') || value.includes('\n')) {
-                    value = `"${value.replace(/"/g, '""')}"`;
-                }
-                
-                return value;
+                return escapeField(value);
             })
         );
         
@@ -1549,7 +1508,7 @@ class QMGrid {
                     value = parseFloat(value) || 0;
                 }
                 
-                return value || '';
+                return value == null ? '' : value;
             })
         );
         
@@ -1564,7 +1523,7 @@ class QMGrid {
                     <x:ExcelWorkbook>
                         <x:ExcelWorksheets>
                             <x:ExcelWorksheet>
-                                <x:Name>${options.excelSheetName}</x:Name>
+                                <x:Name>${this.escapeHtml(options.excelSheetName)}</x:Name>
                                 <x:WorksheetOptions>
                                     <x:DisplayGridlines/>
                                 </x:WorksheetOptions>
@@ -1621,20 +1580,25 @@ class QMGrid {
                     value = parseFloat(value) || 0;
                 }
                 
-                return this.escapeHtml(String(value || ''));
+                return this.escapeHtml(value);
             })
         );
         
         const pdfWindow = window.open('', '_blank');
+        if (!pdfWindow) throw new Error('Could not open the PDF print window');
+        pdfWindow.opener = null;
+        const title = this.escapeHtml(options.filename);
+        const pageSize = /^[a-z][a-z0-9-]*$/i.test(options.pdfPageSize) ? options.pdfPageSize : 'A4';
+        const orientation = options.pdfOrientation === 'landscape' ? 'landscape' : 'portrait';
         let pdfContent = `
             <!DOCTYPE html>
             <html>
             <head>
                 <meta charset="utf-8">
-                <title>${options.filename}</title>
+                <title>${title}</title>
                 <style>
                     @page {
-                        size: ${options.pdfPageSize} ${options.pdfOrientation};
+                        size: ${pageSize} ${orientation};
                         margin: 1cm;
                     }
                     body {
@@ -1675,13 +1639,13 @@ class QMGrid {
                 </style>
             </head>
             <body>
-                <h1>${options.filename}</h1>
+                <h1>${title}</h1>
                 <table>`;
         
         if (options.includeHeaders) {
             pdfContent += '<thead><tr>';
             headers.forEach(header => {
-                pdfContent += `<th>${header}</th>`;
+                pdfContent += `<th>${this.escapeHtml(header)}</th>`;
             });
             pdfContent += '</tr></thead>';
         }
@@ -1728,17 +1692,20 @@ class QMGrid {
                     value = parseFloat(value) || 0;
                 }
                 
-                return this.escapeHtml(String(value || ''));
+                return this.escapeHtml(value);
             })
         );
         
         const printWindow = window.open('', '_blank');
+        if (!printWindow) throw new Error('Could not open the print window');
+        printWindow.opener = null;
+        const title = this.escapeHtml(options.filename);
         let printContent = `
             <!DOCTYPE html>
             <html>
             <head>
                 <meta charset="utf-8">
-                <title>Print - ${options.filename}</title>
+                <title>Print - ${title}</title>
                 <style>
                     body {
                         font-family: Arial, sans-serif;
@@ -1776,13 +1743,13 @@ class QMGrid {
                 </style>
             </head>
             <body>
-                <h1>${options.filename}</h1>
+                <h1>${title}</h1>
                 <table>`;
         
         if (options.includeHeaders) {
             printContent += '<thead><tr>';
             headers.forEach(header => {
-                printContent += `<th>${header}</th>`;
+                printContent += `<th>${this.escapeHtml(header)}</th>`;
             });
             printContent += '</tr></thead>';
         }
@@ -1868,9 +1835,12 @@ class QMGrid {
      * @private
      */
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     // Event system
@@ -1892,10 +1862,7 @@ class QMGrid {
 
     destroy() {
         // Cancel any pending server request
-        if (this.currentRequest) {
-            this.currentRequest.abort();
-            this.currentRequest = null;
-        }
+        this.cancelServerRequest();
         
         if (this.searchTimeout) {
             clearTimeout(this.searchTimeout);
@@ -1912,10 +1879,11 @@ class QMGrid {
         this.originalData = [];
         this.filteredData = [];
         this.selectedRows.clear();
+        this.selectedDataIndices.clear();
+        this.filteredDataIndices = [];
         this.events = {};
         this.isLoading = false;
         this.totalRecords = 0;
-        this.retryCount = 0;
         
         if (this.container) {
             this.container.innerHTML = '';
@@ -1930,6 +1898,8 @@ class QMGrid {
 // Export for different module systems
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = QMGrid;
+    module.exports.QMGrid = QMGrid;
+    module.exports.default = QMGrid;
 } else if (typeof define === 'function' && define.amd) {
     define([], function() { return QMGrid; });
 } else {

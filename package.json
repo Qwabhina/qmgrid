@@ -1,6 +1,6 @@
 {
   "name": "qmgrid",
-  "version": "2.0.0",
+  "version": "0.2.0",
   "description": "QMGrid - A lightweight, feature-rich data table library with native server-side processing support. Built with vanilla JavaScript, zero dependencies. Enhanced with improved error handling, accessibility, developer experience, and comprehensive export functionality (CSV, Excel, PDF, Print).",
   "main": "qmgrid.js",
   "style": "qmgrid.css",
@@ -15,8 +15,8 @@
   ],
   "scripts": {
     "demo": "echo \"Open index.html in your browser to see the demo\"",
-    "test": "echo \"Open index.html to test all functionality\"",
-    "build": "echo \"No build process needed for vanilla JS\""
+    "test": "node test/browser.cjs",
+    "build": "node --check qmgrid.js"
   },
   "keywords": [
     "qmgrid",
@@ -39,9 +39,9 @@
     "csv",
     "excel",
     "pdf",
-    "    "server-side",
+    "server-side",
     "ajax",
-    "api","
+    "api"
   ],
   "author": "Qwabhina McFynn",
   "license": "MIT",

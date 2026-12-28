@@ -172,6 +172,11 @@ table.on('export', (data) => {
 
 ## 🔍 **Data Selection Options**
 
+If `selectedOnly` is enabled, the export contains the selected rows even when
+that selection is empty. This option takes precedence over `visibleOnly`.
+Server-side exports use the loaded page. Exporting every matching server row
+requires an export endpoint in the application.
+
 ### Export All Data
 ```javascript
 table.exportData('csv'); // Exports all filtered data

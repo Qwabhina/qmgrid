@@ -1,13 +1,15 @@
 /**
  * QMGrid TypeScript Definitions
- * 
+ *
  * @fileoverview Type definitions for QMGrid data table component with server-side processing support
  * @author Qwabhina McFynn
- * @version 2.1.0
+ * @version 0.2.0
  * @license MIT
  */
 
-declare module 'qmgrid' {
+declare namespace Grid {
+  export import QMGrid = Grid;
+
   /**
    * Server-side AJAX configuration interface
    * @interface AjaxConfig
@@ -86,7 +88,9 @@ declare module 'qmgrid' {
     /** CSS class name for column cells */
     className?: string;
     /** Custom render function for cell content */
-    render?: (value: any, row: any, index: number) => string | number;
+    render?: (value: any, row: any, index: number) => string | number | Node | null | undefined;
+    /** Treat strings returned by render as trusted HTML. Default: false. */
+    renderHtml?: boolean;
   }
 
   /**
@@ -197,238 +201,238 @@ declare module 'qmgrid' {
    * @callback EventCallback
    */
   export type EventCallback = (data: EventData) => void;
+}
+
+/**
+ * QMGrid main class
+ * @class QMGrid
+ */
+declare class Grid {
+  /** Container element */
+  container: HTMLElement | null;
+  /** Grid configuration */
+  config: Grid.QMGridConfig;
+  /** Current page number */
+  currentPage: number;
+  /** Current sort column */
+  sortColumn: string | null;
+  /** Current sort direction */
+  sortDirection: 'asc' | 'desc';
+  /** Current search term */
+  searchTerm: string;
+  /** Set of selected row indices */
+  selectedRows: Set<number>;
+  /** Filtered data array */
+  filteredData: any[];
+  /** Original data array */
+  originalData: any[];
+  /** Server-side total records count */
+  totalRecords: number;
+  /** Current server request loading state */
+  isLoading: boolean;
 
   /**
-   * QMGrid main class
-   * @class QMGrid
+   * Create a new QMGrid instance
+   * @param selector CSS selector string or DOM element
+   * @param options Configuration options
    */
-  export class QMGrid {
-    /** Container element */
-    container: HTMLElement | null;
-    /** Grid configuration */
-    config: QMGridConfig;
-    /** Current page number */
-    currentPage: number;
-    /** Current sort column */
-    sortColumn: string | null;
-    /** Current sort direction */
-    sortDirection: 'asc' | 'desc';
-    /** Current search term */
-    searchTerm: string;
-    /** Set of selected row indices */
-    selectedRows: Set<number>;
-    /** Filtered data array */
-    filteredData: any[];
-    /** Original data array */
-    originalData: any[];
-    /** Server-side total records count */
-    totalRecords: number;
-    /** Current server request loading state */
-    isLoading: boolean;
+  constructor(selector: string | HTMLElement, options?: Grid.QMGridConfig);
 
-    /**
-     * Create a new QMGrid instance
-     * @param selector CSS selector string or DOM element
-     * @param options Configuration options
-     */
-    constructor(selector: string | HTMLElement, options?: QMGridConfig);
+  // Core methods
+  /**
+   * Initialize the grid
+   */
+  init(): void;
 
-    // Core methods
-    /**
-     * Initialize the grid
-     */
-    init(): void;
-    
-    /**
-     * Render the grid
-     */
-    render(): void;
-    
-    /**
-     * Clean up and remove the grid
-     */
-    destroy(): void;
+  /**
+   * Render the grid
+   */
+  render(): void;
 
-    // Data management (with method chaining)
-    /**
-     * Set new data for the grid
-     * @param data Array of data objects
-     * @returns Returns this for method chaining
-     */
-    setData(data: any[]): QMGrid;
-    
-    /**
-     * Add a new row to the grid
-     * @param row Row data object
-     * @returns Returns this for method chaining
-     */
-    addRow(row: any): QMGrid;
-    
-    /**
-     * Remove a row from the grid
-     * @param index Row index to remove
-     * @returns Returns this for method chaining
-     */
-    removeRow(index: number): QMGrid;
-    
-    /**
-     * Update an existing row
-     * @param index Row index to update
-     * @param newData New data to merge with existing row
-     * @returns Returns this for method chaining
-     */
-    updateRow(index: number, newData: any): QMGrid;
+  /**
+   * Clean up and remove the grid
+   */
+  destroy(): void;
 
-    // Search and filtering (with method chaining)
-    /**
-     * Search through grid data
-     * @param term Search term
-     * @returns Returns this for method chaining
-     */
-    search(term: string): QMGrid;
-    
-    /**
-     * Sort grid by column
-     * @param column Column key to sort by
-     * @param direction Sort direction
-     * @returns Returns this for method chaining
-     */
-    sort(column: string, direction?: 'asc' | 'desc'): QMGrid;
+  // Data management (with method chaining)
+  /**
+   * Set new data for the grid
+   * @param data Array of data objects
+   * @returns Returns this for method chaining
+   */
+  setData(data: any[]): this;
 
-    // Pagination
-    /**
-     * Navigate to specific page
-     * @param page Page number
-     */
-    goToPage(page: number): void;
-    
-    /**
-     * Change rows per page
-     * @param size Number of rows per page
-     */
-    setPageSize(size: number): void;
+  /**
+   * Add a new row to the grid
+   * @param row Row data object
+   * @returns Returns this for method chaining
+   */
+  addRow(row: any): this;
 
-    // Selection
-    /**
-     * Select or deselect a row
-     * @param index Row index
-     * @param selected Whether to select or deselect
-     */
-    selectRow(index: number, selected: boolean): void;
-    
-    /**
-     * Select or deselect all rows
-     * @param selected Whether to select or deselect all
-     */
-    selectAll(selected: boolean): void;
-    
-    /**
-     * Get array of selected row data
-     * @returns Array of selected rows
-     */
-    getSelectedRows(): any[];
-    
-    /**
-     * Clear all row selections
-     */
-    clearSelection(): void;
+  /**
+   * Remove a row from the grid
+   * @param index Row index to remove
+   * @returns Returns this for method chaining
+   */
+  removeRow(index: number): this;
 
-    // UI state
-    /**
-     * Show loading overlay
-     */
-    showLoading(): void;
-    
-    /**
-     * Hide loading overlay
-     */
-    hideLoading(): void;
+  /**
+   * Update an existing row
+   * @param index Row index to update
+   * @param newData New data to merge with existing row
+   * @returns Returns this for method chaining
+   */
+  updateRow(index: number, newData: any): this;
 
-    // Theme management
-    /**
-     * Set the theme for the grid
-     * @param theme Theme name ('light' or 'dark')
-     */
-    setTheme(theme: 'light' | 'dark'): void;
-    
-    /**
-     * Get the current theme
-     * @returns Current theme ('light' or 'dark')
-     */
-    getTheme(): 'light' | 'dark';
-    
-    /**
-     * Toggle between light and dark themes
-     */
-    toggleTheme(): void;
+  // Search and filtering (with method chaining)
+  /**
+   * Search through grid data
+   * @param term Search term
+   * @returns Returns this for method chaining
+   */
+  search(term: string): this;
 
-    /**
-     * Refresh data (reload from server or reapply filters)
-     * @returns Promise that resolves to this for method chaining
-     */
-    refresh(): Promise<QMGrid>;
+  /**
+   * Sort grid by column
+   * @param column Column key to sort by
+   * @param direction Sort direction
+   * @returns Returns this for method chaining
+   */
+  sort(column: string, direction?: 'asc' | 'desc'): this;
 
-    // Export functionality
-    /**
-     * Export grid data to various formats
-     * @param format Export format ('csv', 'excel', 'pdf', 'print')
-     * @param options Export options
-     * @returns Returns this for method chaining
-     */
-    exportData(format: 'csv' | 'excel' | 'pdf' | 'print', options?: {
-      filename?: string;
-      includeHeaders?: boolean;
-      selectedOnly?: boolean;
-      visibleOnly?: boolean;
-      dateFormat?: string;
-      csvSeparator?: string;
-      pdfOrientation?: 'portrait' | 'landscape';
-      pdfPageSize?: string;
-      excelSheetName?: string;
-    }): QMGrid;
+  // Pagination
+  /**
+   * Navigate to specific page
+   * @param page Page number
+   */
+  goToPage(page: number): this;
 
-    // Events
-    /**
-     * Add event listener
-     * @param event Event name
-     * @param callback Event callback function
-     */
-    on(event: string, callback: EventCallback): void;
-    
-    /**
-     * Remove event listener
-     * @param event Event name
-     * @param callback Event callback function
-     */
-    off(event: string, callback: EventCallback): void;
-    
-    /**
-     * Emit event
-     * @param event Event name
-     * @param data Event data
-     */
-    emit(event: string, data: EventData): void;
+  /**
+   * Change rows per page
+   * @param size Number of rows per page
+   */
+  setPageSize(size: number): this;
 
-    // Helper methods
-    /**
-     * Get cell value from row data
-     * @param row Row data object
-     * @param key Property key (supports dot notation)
-     * @returns Cell value
-     */
-    getCellValue(row: any, key: string): any;
-    
-    /**
-     * Apply current filters to data
-     */
-    applyFilters(): void;
-  }
+  // Selection
+  /**
+   * Select or deselect a row
+   * @param index Row index
+   * @param selected Whether to select or deselect
+   */
+  selectRow(index: number, selected: boolean): this;
 
-  export default QMGrid;
+  /**
+   * Select or deselect all rows
+   * @param selected Whether to select or deselect all
+   */
+  selectAll(selected: boolean): this;
+
+  /**
+   * Get array of selected row data
+   * @returns Array of selected rows
+   */
+  getSelectedRows(): any[];
+
+  /**
+   * Clear all row selections
+   */
+  clearSelection(): this;
+
+  // UI state
+  /**
+   * Show loading overlay
+   */
+  showLoading(): this;
+
+  /**
+   * Hide loading overlay
+   */
+  hideLoading(): this;
+
+  // Theme management
+  /**
+   * Set the theme for the grid
+   * @param theme Theme name ('light' or 'dark')
+   */
+  setTheme(theme: 'light' | 'dark'): void;
+
+  /**
+   * Get the current theme
+   * @returns Current theme ('light' or 'dark')
+   */
+  getTheme(): 'light' | 'dark';
+
+  /**
+   * Toggle between light and dark themes
+   */
+  toggleTheme(): void;
+
+  /**
+   * Refresh data (reload from server or reapply filters)
+   * @returns Promise that resolves to this for method chaining
+   */
+  refresh(): Promise<this>;
+
+  // Export functionality
+  /**
+   * Export grid data to various formats
+   * @param format Export format ('csv', 'excel', 'pdf', 'print')
+   * @param options Export options
+   * @returns Returns this for method chaining
+   */
+  exportData(format: 'csv' | 'excel' | 'pdf' | 'print', options?: {
+    filename?: string;
+    includeHeaders?: boolean;
+    selectedOnly?: boolean;
+    visibleOnly?: boolean;
+    dateFormat?: string;
+    csvSeparator?: string;
+    pdfOrientation?: 'portrait' | 'landscape';
+    pdfPageSize?: string;
+    excelSheetName?: string;
+  }): this;
+
+  // Events
+  /**
+   * Add event listener
+   * @param event Event name
+   * @param callback Event callback function
+   */
+  on(event: string, callback: Grid.EventCallback): void;
+
+  /**
+   * Remove event listener
+   * @param event Event name
+   * @param callback Event callback function
+   */
+  off(event: string, callback: Grid.EventCallback): void;
+
+  /**
+   * Emit event
+   * @param event Event name
+   * @param data Event data
+   */
+  emit(event: string, data?: Grid.EventData): void;
+
+  // Helper methods
+  /**
+   * Get cell value from row data
+   * @param row Row data object
+   * @param key Property key (supports dot notation)
+   * @returns Cell value
+   */
+  getCellValue(row: any, key: string): any;
+
+  /**
+   * Apply current filters to data
+   */
+  applyFilters(): void;
 }
+
+export = Grid;
 
 declare global {
   interface Window {
-    QMGrid: typeof import('qmgrid').QMGrid;
+    QMGrid: typeof Grid;
   }
 }

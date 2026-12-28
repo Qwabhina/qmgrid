@@ -444,8 +444,11 @@
                             title: 'Status',
                             render: (value) => {
                                 const colors = { active: '#28a745', inactive: '#dc3545', pending: '#ffc107' };
-                                const color = colors[value] || '#6c757d';
-                                return `<span style="color: ${color}; font-weight: bold;">${value.toUpperCase()}</span>`;
+                                const badge = document.createElement('span');
+                                badge.style.color = colors[value] || '#6c757d';
+                                badge.style.fontWeight = 'bold';
+                                badge.textContent = String(value).toUpperCase();
+                                return badge;
                             }
                         },
                         { key: 'joinDate', title: 'Join Date', type: 'date' }
@@ -596,7 +599,10 @@
         function updateStatus(type, message) {
             const statusEl = document.getElementById('connectionStatus');
             statusEl.className = `status-indicator status-${type}`;
-            statusEl.innerHTML = `<span>●</span> ${message}`;
+            const dot = document.createElement('span');
+            dot.textContent = '●';
+            statusEl.textContent = '';
+            statusEl.append(dot, ` ${message}`);
         }
 
         function logEvent(type, message) {
@@ -609,10 +615,13 @@
             if (type.includes('ERROR')) typeClass = 'log-error';
             else if (type.includes('SUCCESS') || type.includes('DATA_LOADED')) typeClass = 'log-success';
             
-            entry.innerHTML = `
-                <span class="log-timestamp">[${timestamp}]</span> 
-                <span class="log-event ${typeClass}">${type}</span> - ${message}
-            `;
+            const time = document.createElement('span');
+            time.className = 'log-timestamp';
+            time.textContent = `[${timestamp}]`;
+            const event = document.createElement('span');
+            event.className = `log-event ${typeClass}`;
+            event.textContent = type;
+            entry.append(time, ' ', event, ` - ${message}`);
             
             logEl.appendChild(entry);
             logEl.scrollTop = logEl.scrollHeight;

@@ -135,8 +135,9 @@ columns: [
         type: 'text',          // Data type: 'text', 'date', 'currency'
         className: 'text-bold', // CSS class for cells
         render: (value, row, index) => {
-            // Custom cell renderer with error handling
-            return `<strong>${value}</strong>`;
+            const label = document.createElement('strong');
+            label.textContent = value;
+            return label;
         }
     }
 ]
@@ -176,6 +177,11 @@ table.setPageSize(size);       // Change rows per page
 ```
 
 ### Selection
+
+Client-side selections follow their original rows through sorting and filtering.
+`getSelectedRows()` includes selected rows hidden by the current filter. In
+server-side mode, selections apply to the loaded page and clear when a new
+response replaces that page.
 
 ```javascript
 table.selectRow(index, selected);  // Select/deselect row
@@ -250,6 +256,11 @@ table.off('search', callback);
 
 ## 🎨 Custom Renderers
 
+QMGrid renders cell values and renderer strings as text by default. Return a DOM
+node to add markup and attach event listeners. Existing renderers that return
+trusted HTML strings can set `renderHtml: true` on the column. Use text or DOM
+nodes when inserting values supplied by users or an API.
+
 ```javascript
 columns: [
     {
@@ -257,7 +268,10 @@ columns: [
         title: 'Status',
         render: (value, row, index) => {
             const colors = { active: 'green', inactive: 'red' };
-            return `<span style="color: ${colors[value]}">${value}</span>`;
+            const badge = document.createElement('span');
+            badge.style.color = colors[value] || 'gray';
+            badge.textContent = value;
+            return badge;
         }
     },
     {
@@ -586,6 +600,10 @@ MIT License - feel free to use in personal and commercial projects.
 
 ## 🤝 Contributing
 
+Run `npm run build` to check the distributable script and `npm test` to run
+the regression suite in headless Chromium. The suite uses an installed Edge,
+Chrome, or Chromium. Set `QMGRID_BROWSER` to an executable path if needed.
+
 Contributions are welcome! The codebase now includes:
 - Comprehensive JSDoc documentation
 - Input validation throughout
@@ -699,7 +717,10 @@ columns: [
                 inactive: 'red',
                 pending: 'orange'
             };
-            return `<span style="color: ${colors[value]}">${value.toUpperCase()}</span>`;
+            const badge = document.createElement('span');
+            badge.style.color = colors[value] || 'gray';
+            badge.textContent = String(value).toUpperCase();
+            return badge;
         }
     },
     {
@@ -707,10 +728,17 @@ columns: [
         title: 'Actions',
         sortable: false,
         render: (value, row, index) => {
-            return `
-                <button onclick="editRow(${row.id})">Edit</button>
-                <button onclick="deleteRow(${row.id})">Delete</button>
-            `;
+            const actions = document.createDocumentFragment();
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.textContent = 'Edit';
+            edit.addEventListener('click', () => editRow(row.id));
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Delete';
+            remove.addEventListener('click', () => deleteRow(row.id));
+            actions.append(edit, remove);
+            return actions;
         }
     }
 ]

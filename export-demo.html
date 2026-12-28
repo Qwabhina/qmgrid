@@ -217,6 +217,7 @@
                 { 
                     key: 'status', 
                     title: 'Status',
+                    renderHtml: true,
                     render: (value) => {
                         const colors = { active: '#28a745', inactive: '#dc3545', pending: '#ffc107' };
                         const color = colors[value] || '#6c757d';
@@ -227,6 +228,7 @@
                 { 
                     key: 'performance', 
                     title: 'Performance',
+                    renderHtml: true,
                     render: (value) => {
                         const stars = '★'.repeat(Math.floor(value)) + '☆'.repeat(5 - Math.floor(value));
                         return `<span title="${value}/5">${stars}</span>`;
@@ -253,7 +255,9 @@
         function logEvent(message) {
             const timestamp = new Date().toLocaleTimeString();
             const logEntry = document.createElement('div');
-            logEntry.innerHTML = `<strong>${timestamp}:</strong> ${message}`;
+            const time = document.createElement('strong');
+            time.textContent = `${timestamp}:`;
+            logEntry.append(time, ` ${message}`);
             eventLog.appendChild(logEntry);
             eventLog.scrollTop = eventLog.scrollHeight;
         }

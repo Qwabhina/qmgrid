@@ -57,7 +57,7 @@ vanilla-datatable/
 ## 📦 Package Configuration
 
 ### `package.json`
-- **Version**: 1.1.0 (updated to reflect improvements)
+- **Version**: 0.2.0
 - **Main**: Points to vanilla-datatable.js
 - **Types**: Points to vanilla-datatable.d.ts
 - **Files**: Lists all files included in npm package

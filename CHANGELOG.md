@@ -4,6 +4,14 @@ All notable changes to QMGrid will be documented in this file.
 
 **Author: Qwabhina McFynn**
 
+## [0.2.0]
+
+- Repaired npm packaging and TypeScript declarations.
+- Render grid data as text by default. Custom renderers can return a DOM node or opt in to using trusted HTML.
+- Keep client selections tied to their records and scope server selections and visible exports to the loaded page.
+- Make server requests replaceable and cancel pending work when the grid is destroyed.
+- Validate the PHP sample's sort parameters against fixed SQL identifiers and directions.
+
 ## [2.1.0] - 2025-01-04
 
 ### 🎨 **Theme System Overhaul**
