@@ -13,19 +13,19 @@ QMGrid now includes powerful export capabilities that allow users to export tabl
 - **Features**: 
   - Customizable separators (comma, semicolon, tab)
   - Proper CSV escaping for special characters
+  - Spreadsheet mode prefixes formula-like text in headers and values
   - Date formatting options
   - Header inclusion control
 
 ### 2. **Excel Export**
-- **Format**: Microsoft Excel (.xls)
+- **Format**: Excel XML Spreadsheet 2003 (`.xml`)
 - **Features**:
-  - Native Excel format with styling
   - Custom sheet naming
-  - Proper data type handling
-  - Formatted headers with styling
+  - Typed text, numbers, and boolean values
+  - Optional column headers
 
 ### 3. **PDF Export**
-- **Format**: Portable Document Format
+- **Format**: Browser print layout. Choose **Save as PDF** in the print dialog when supported.
 - **Features**:
   - Print-optimized layout
   - Portrait/landscape orientation
@@ -53,6 +53,7 @@ const table = new QMGrid('#table', {
         visibleOnly: false,           // Export only visible rows
         dateFormat: 'YYYY-MM-DD',     // Date format
         csvSeparator: ',',            // CSV separator
+        csvMode: 'spreadsheet',       // Use 'raw' to preserve exact field text
         pdfOrientation: 'portrait',   // PDF orientation
         pdfPageSize: 'A4',           // PDF page size
         excelSheetName: 'Data'       // Excel sheet name
@@ -70,6 +71,7 @@ const table = new QMGrid('#table', {
 | `visibleOnly` | Boolean | `false` | Export only currently visible rows |
 | `dateFormat` | String | `'YYYY-MM-DD'` | Date format (`'YYYY-MM-DD'`, `'MM/DD/YYYY'`, `'DD/MM/YYYY'`) |
 | `csvSeparator` | String | `','` | CSV field separator |
+| `csvMode` | String | `'spreadsheet'` | Prefix formula-like text for spreadsheet use, or use `'raw'` for data interchange |
 | `pdfOrientation` | String | `'portrait'` | PDF orientation (`'portrait'`, `'landscape'`) |
 | `pdfPageSize` | String | `'A4'` | PDF page size (`'A4'`, `'A3'`, `'letter'`) |
 | `excelSheetName` | String | `'Data'` | Excel worksheet name |
@@ -125,7 +127,7 @@ When `exportable: true`, the table automatically includes:
 - Export button with dropdown menu
 - Four export options (CSV, Excel, PDF, Print)
 - Responsive design for mobile devices
-- Keyboard navigation support
+- Enter or Space opens the options. Tab and Shift+Tab move between them, and Escape closes them and returns focus to Export.
 - Customizable labels via language options
 
 ### Customizing Export Labels
@@ -136,8 +138,9 @@ const table = new QMGrid('#table', {
         export: {
             csv: 'Download CSV',
             excel: 'Download Excel',
-            pdf: 'Download PDF',
-            print: 'Print Data'
+            pdf: 'Save as PDF…',
+            print: 'Print Data',
+            error: 'Export failed.'
         }
     }
 });
@@ -155,6 +158,11 @@ table.on('export', (data) => {
     console.log('- Options:', data.options);
 });
 ```
+
+The `export` event fires when QMGrid starts a download or opens a print view.
+If the browser blocks a print window, or an export cannot start for another
+reason, QMGrid emits `exportError` with `{ format, options, error }` and
+announces the error when the built-in export control is enabled.
 
 ### Event Data Structure
 ```javascript
@@ -228,15 +236,12 @@ table.exportData('pdf', {
 
 ## 🌐 **Browser Compatibility**
 
-Export functionality works in all modern browsers:
-- **Chrome 60+**: Full support for all formats
-- **Firefox 55+**: Full support for all formats  
-- **Safari 12+**: Full support for all formats
-- **Edge 79+**: Full support for all formats
+CSV and Excel XML use browser downloads. Print and Save as PDF depend on
+popup permissions and the print destinations available on the device.
 
 ### Technical Implementation
 - **CSV**: Uses Blob API for file generation
-- **Excel**: HTML table method with Excel-specific markup
+- **Excel**: XML Spreadsheet 2003 with explicit cell types
 - **PDF**: Print-optimized HTML with window.print()
 - **Print**: Native browser printing with optimized CSS
 
@@ -245,7 +250,10 @@ Export functionality works in all modern browsers:
 - All export data is processed client-side
 - No data is sent to external servers
 - File downloads use secure Blob URLs
-- Proper HTML escaping prevents XSS in exports
+- Print layouts escape text values and column headings.
+- Spreadsheet CSV mode adds an apostrophe before formula-like text. CSV readers
+  differ in how they interpret or preserve that prefix. Use the typed Excel export
+  when spreadsheet text must retain its exact value.
 
 ## 📱 **Mobile Support**
 
@@ -263,7 +271,7 @@ Export functionality works in all modern browsers:
 - `.export-option` - Individual export options
 
 ### Dark Mode Support
-Export UI automatically adapts to dark mode preferences via CSS media queries.
+The export controls inherit the grid theme.
 
 ### High Contrast Mode
 Enhanced contrast for accessibility compliance.

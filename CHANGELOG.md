@@ -11,6 +11,8 @@ All notable changes to QMGrid will be documented in this file.
 - Keep client selections tied to their records and scope server selections and visible exports to the loaded page.
 - Make server requests replaceable and cancel pending work when the grid is destroyed.
 - Validate the PHP sample's sort parameters against fixed SQL identifiers and directions.
+- Add keyboard-operable sortable headers and export controls, preserve focus through redraws, and keep page-size controls synchronized.
+- Export typed Excel XML workbooks and guard formula-like CSV text by default. Report blocked print and PDF popups in the grid.
 
 ## [2.1.0] - 2025-01-04
 
@@ -221,7 +223,7 @@ New Files:
 
 #### ✅ **Export Formats**
 - **CSV Export**: Customizable separators, proper escaping, date formatting
-- **Excel Export**: Native .xls format with styling and sheet naming
+- **Excel Export**: HTML tables with an .xls extension, styling, and sheet naming
 - **PDF Export**: Print-optimized layout with orientation and page size options
 - **Print Functionality**: Browser-native printing with optimized styles
 

@@ -152,6 +152,8 @@ declare namespace Grid {
       dateFormat?: string;
       /** CSV field separator */
       csvSeparator?: string;
+      /** Prefix formula-like spreadsheet text by default. Use raw for data interchange. */
+      csvMode?: 'spreadsheet' | 'raw';
       /** PDF page orientation */
       pdfOrientation?: 'portrait' | 'landscape';
       /** PDF page size */
@@ -184,6 +186,7 @@ declare namespace Grid {
         excel?: string;
         pdf?: string;
         print?: string;
+        error?: string;
       };
     };
   }
@@ -387,6 +390,7 @@ declare class Grid {
     visibleOnly?: boolean;
     dateFormat?: string;
     csvSeparator?: string;
+    csvMode?: 'spreadsheet' | 'raw';
     pdfOrientation?: 'portrait' | 'landscape';
     pdfPageSize?: string;
     excelSheetName?: string;

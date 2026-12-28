@@ -117,6 +117,8 @@ const EVENTS = {
     ROW_UPDATE: 'rowUpdate',
     /** @type {string} Fired when data is exported */
     EXPORT: 'export',
+    /** @type {string} Fired when a file or print export cannot be started */
+    EXPORT_ERROR: 'exportError',
     /** @type {string} Fired when server request starts */
     SERVER_REQUEST_START: 'serverRequestStart',
     /** @type {string} Fired when server request completes */
@@ -154,6 +156,8 @@ const EXPORT_FORMATS = {
  * @author Qwabhina McFynn
  * @since 1.0.0
  */
+let nextGridId = 0;
+
 class QMGrid {
     /**
      * Create a new QMGrid instance
@@ -284,6 +288,7 @@ class QMGrid {
                 visibleOnly: false,
                 dateFormat: 'YYYY-MM-DD',
                 csvSeparator: ',',
+                csvMode: 'spreadsheet',
                 pdfOrientation: 'portrait', // 'portrait' or 'landscape'
                 pdfPageSize: 'A4', // 'A4', 'A3', 'letter', etc.
                 excelSheetName: 'Data'
@@ -303,8 +308,9 @@ class QMGrid {
                 export: {
                     csv: 'Export CSV',
                     excel: 'Export Excel',
-                    pdf: 'Export PDF',
-                    print: 'Print Table'
+                    pdf: 'Save as PDF…',
+                    print: 'Print Table',
+                    error: 'Export failed.'
                 }
             }
         };
@@ -322,8 +328,12 @@ class QMGrid {
                 export: { ...defaults.language.export, ...(options.language && options.language.export) }
             }
         };
+        if (!Number.isSafeInteger(this.config.pageSize) || this.config.pageSize < 1) {
+            this.config.pageSize = DEFAULTS.PAGE_SIZE;
+        }
 
         // Internal state
+        this.instanceId = ++nextGridId;
         this.currentPage = 1;
         this.sortColumn = null;
         this.sortDirection = 'asc';
@@ -381,6 +391,7 @@ class QMGrid {
         // Initialize theme
         this.setTheme(this.config.theme);
         
+        const exportMenuId = `qmgrid-export-${this.instanceId}`;
         this.container.innerHTML = `
             <div class="qmgrid-header">
                 <div class="qmgrid-controls">
@@ -389,10 +400,10 @@ class QMGrid {
                             ${this.escapeHtml(this.config.language.lengthMenu).replace('_MENU_', () => `
                                 <select class="page-size-select">
                                     <option value="5">5</option>
-                                    <option value="10" ${this.config.pageSize === 10 ? 'selected' : ''}>10</option>
-                                    <option value="25" ${this.config.pageSize === 25 ? 'selected' : ''}>25</option>
-                                    <option value="50" ${this.config.pageSize === 50 ? 'selected' : ''}>50</option>
-                                    <option value="100" ${this.config.pageSize === 100 ? 'selected' : ''}>100</option>
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
                                 </select>
                             `)}
                         </label>
@@ -409,25 +420,26 @@ class QMGrid {
                     ${this.config.exportable ? `
                         <div class="qmgrid-export">
                             <div class="export-dropdown">
-                                <button class="export-btn" aria-label="Export options">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <button type="button" class="export-btn" aria-expanded="false" aria-controls="${exportMenuId}">
+                                    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                         <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
                                     </svg>
                                     Export
                                 </button>
-                                <div class="export-menu">
-                                    <button class="export-option" data-format="csv">${this.escapeHtml(this.config.language.export.csv)}</button>
-                                    <button class="export-option" data-format="excel">${this.escapeHtml(this.config.language.export.excel)}</button>
-                                    <button class="export-option" data-format="pdf">${this.escapeHtml(this.config.language.export.pdf)}</button>
-                                    <button class="export-option" data-format="print">${this.escapeHtml(this.config.language.export.print)}</button>
+                                <div class="export-menu" id="${exportMenuId}" hidden>
+                                    <button type="button" class="export-option" data-format="csv">${this.escapeHtml(this.config.language.export.csv)}</button>
+                                    <button type="button" class="export-option" data-format="excel">${this.escapeHtml(this.config.language.export.excel)}</button>
+                                    <button type="button" class="export-option" data-format="pdf">${this.escapeHtml(this.config.language.export.pdf)}</button>
+                                    <button type="button" class="export-option" data-format="print">${this.escapeHtml(this.config.language.export.print)}</button>
                                 </div>
                             </div>
                         </div>
                     ` : ''}
                 </div>
+                ${this.config.exportable ? '<div class="qmgrid-export-error" role="alert"></div>' : ''}
             </div>
             <div class="qmgrid-wrapper">
-                <table class="qmgrid-table ${this.getTableClasses()}" role="table" aria-label="Data table">
+                <table class="qmgrid-table ${this.getTableClasses()}" aria-label="Data table">
                     <thead class="qmgrid-head" role="rowgroup"></thead>
                     <tbody class="qmgrid-body" role="rowgroup"></tbody>
                 </table>
@@ -441,17 +453,18 @@ class QMGrid {
             </div>
             ${this.config.pagination ? `
                 <div class="qmgrid-footer">
-                    <div class="qmgrid-info"></div>
-                    <div class="qmgrid-pagination">
-                        <button class="page-btn first-page" title="${this.escapeHtml(this.config.language.paginate.first)}">&laquo;</button>
-                        <button class="page-btn prev-page" title="${this.escapeHtml(this.config.language.paginate.previous)}">&lsaquo;</button>
+                    <div class="qmgrid-info" role="status"></div>
+                    <nav class="qmgrid-pagination" aria-label="Pagination">
+                        <button type="button" class="page-btn first-page" data-grid-focus="page-first" aria-label="${this.escapeHtml(this.config.language.paginate.first)}" title="${this.escapeHtml(this.config.language.paginate.first)}">&laquo;</button>
+                        <button type="button" class="page-btn prev-page" data-grid-focus="page-prev" aria-label="${this.escapeHtml(this.config.language.paginate.previous)}" title="${this.escapeHtml(this.config.language.paginate.previous)}">&lsaquo;</button>
                         <div class="page-numbers"></div>
-                        <button class="page-btn next-page" title="${this.escapeHtml(this.config.language.paginate.next)}">&rsaquo;</button>
-                        <button class="page-btn last-page" title="${this.escapeHtml(this.config.language.paginate.last)}">&raquo;</button>
-                    </div>
+                        <button type="button" class="page-btn next-page" data-grid-focus="page-next" aria-label="${this.escapeHtml(this.config.language.paginate.next)}" title="${this.escapeHtml(this.config.language.paginate.next)}">&rsaquo;</button>
+                        <button type="button" class="page-btn last-page" data-grid-focus="page-last" aria-label="${this.escapeHtml(this.config.language.paginate.last)}" title="${this.escapeHtml(this.config.language.paginate.last)}">&raquo;</button>
+                    </nav>
                 </div>
             ` : ''}
         `;
+        this.syncPageSizeControl();
     }
 
     getTableClasses() {
@@ -502,11 +515,21 @@ class QMGrid {
     }
 
     render() {
+        const active = this.container.ownerDocument.activeElement;
+        const focusKey = this.container.contains(active) && active.dataset.gridFocus;
         this.renderHeader();
         this.renderBody();
         if (this.config.pagination) {
             this.renderPagination();
             this.renderInfo();
+        }
+        if (focusKey && (!this.container.contains(active) || active.disabled)) {
+            const replacement = Array.from(this.container.querySelectorAll('[data-grid-focus]'))
+                .find(control => control.dataset.gridFocus === focusKey && !control.disabled);
+            const fallback = focusKey.startsWith('page-')
+                ? this.container.querySelector('[aria-current="page"]') || this.container.querySelector('.page-size-select')
+                : null;
+            if (replacement || fallback) (replacement || fallback).focus();
         }
     }
 
@@ -521,6 +544,7 @@ class QMGrid {
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
                 checkbox.className = 'select-all-checkbox';
+                checkbox.dataset.gridFocus = 'select-all';
                 checkbox.setAttribute('aria-label', 'Select all rows');
                 checkbox.checked = this.selectedRows.size > 0 && this.selectedRows.size === this.filteredData.length;
                 checkbox.indeterminate = this.selectedRows.size > 0 && !checkbox.checked;
@@ -530,9 +554,11 @@ class QMGrid {
             headerRow.appendChild(selectAllCell);
         }
 
-        this.config.columns.forEach(column => {
+        const sortedColumn = this.config.columns.findIndex(column => column.key === this.sortColumn && column.sortable !== false);
+        this.config.columns.forEach((column, index) => {
             const th = document.createElement('th');
             th.className = 'qmgrid-header-cell';
+            th.scope = 'col';
             th.textContent = column.title;
             
             if (column.width) {
@@ -542,9 +568,23 @@ class QMGrid {
             if (this.config.sortable && column.sortable !== false) {
                 th.classList.add('sortable');
                 th.dataset.column = column.key;
-                th.setAttribute('tabindex', '0');
-                th.setAttribute('role', 'button');
-                th.setAttribute('aria-sort', 'none');
+                const sorted = index === sortedColumn;
+                if (sorted) {
+                    th.setAttribute('aria-sort', this.sortDirection === 'asc' ? 'ascending' : 'descending');
+                }
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'qmgrid-sort-button';
+                button.dataset.gridFocus = `sort-${index}`;
+                button.textContent = column.title;
+                const indicator = document.createElement('span');
+                indicator.className = 'sort-indicator';
+                indicator.setAttribute('aria-hidden', 'true');
+                indicator.textContent = '↕';
+                if (sorted) indicator.textContent = this.sortDirection === 'asc' ? '▲' : '▼';
+                button.appendChild(indicator);
+                th.textContent = '';
+                th.appendChild(button);
             }
             
             headerRow.appendChild(th);
@@ -585,8 +625,9 @@ class QMGrid {
                 selectCell.className = 'select-column';
                 const checkbox = document.createElement('input');
                 checkbox.type = this.config.multiSelect ? 'checkbox' : 'radio';
-                checkbox.name = this.config.multiSelect ? '' : 'row-select';
+                checkbox.name = this.config.multiSelect ? '' : `qmgrid-row-select-${this.instanceId}`;
                 checkbox.className = 'row-select-checkbox';
+                checkbox.dataset.gridFocus = `row-${startIndex + index}`;
                 checkbox.setAttribute('aria-label', `Select row ${startIndex + index + 1}`);
                 checkbox.checked = this.selectedRows.has(startIndex + index);
                 selectCell.appendChild(checkbox);
@@ -702,10 +743,10 @@ class QMGrid {
         const lastBtn = paginationContainer.querySelector('.last-page');
 
         // Update button states
-        if (firstBtn) firstBtn.disabled = this.currentPage === 1;
-        if (prevBtn) prevBtn.disabled = this.currentPage === 1;
-        if (nextBtn) nextBtn.disabled = this.currentPage === totalPages || totalPages === 0;
-        if (lastBtn) lastBtn.disabled = this.currentPage === totalPages || totalPages === 0;
+        if (firstBtn) firstBtn.disabled = this.currentPage <= 1 || totalPages === 0;
+        if (prevBtn) prevBtn.disabled = this.currentPage <= 1 || totalPages === 0;
+        if (nextBtn) nextBtn.disabled = this.currentPage >= totalPages;
+        if (lastBtn) lastBtn.disabled = this.currentPage >= totalPages;
 
         // Render page numbers
         if (pageNumbers) {
@@ -746,12 +787,16 @@ class QMGrid {
 
     createPageButton(pageNum) {
         const button = document.createElement('button');
+        button.type = 'button';
         button.className = 'page-btn page-number';
         button.textContent = pageNum;
         button.dataset.page = pageNum;
+        button.dataset.gridFocus = `page-${pageNum}`;
+        button.setAttribute('aria-label', `Page ${pageNum}`);
         
         if (pageNum === this.currentPage) {
             button.classList.add('active');
+            button.setAttribute('aria-current', 'page');
         }
         
         return button;
@@ -760,6 +805,7 @@ class QMGrid {
     createEllipsis() {
         const span = document.createElement('span');
         span.className = 'page-ellipsis';
+        span.setAttribute('aria-hidden', 'true');
         span.textContent = '...';
         return span;
     }
@@ -769,25 +815,11 @@ class QMGrid {
         if (!infoContainer) return;
         
         if (this.config.serverSide) {
-            const start = this.totalRecords === 0 ? 0 : (this.currentPage - 1) * this.config.pageSize + 1;
-            const end = Math.min(this.currentPage * this.config.pageSize, this.totalRecords);
-            const total = this.totalRecords;
-
-            let infoText;
-            if (total === 0) {
-                infoText = this.config.language.infoEmpty;
-            } else {
-                infoText = this.config.language.info
-                    .replace('_START_', start)
-                    .replace('_END_', end)
-                    .replace('_TOTAL_', total);
-                
-                if (this.searchTerm) {
-                    infoText += ' ' + this.config.language.infoFiltered.replace('_MAX_', total);
-                }
-            }
-
-            infoContainer.textContent = infoText;
+            infoContainer.textContent = this.filteredData.length === 0 ? this.config.language.infoEmpty :
+                this.config.language.info
+                    .replace('_START_', this.serverPageOffset + 1)
+                    .replace('_END_', this.serverPageOffset + this.filteredData.length)
+                    .replace('_TOTAL_', this.totalRecords);
         } else {
             // Client-side info rendering (existing logic)
             const start = this.filteredData.length === 0 ? 0 : (this.currentPage - 1) * this.config.pageSize + 1;
@@ -840,7 +872,7 @@ class QMGrid {
         // Sorting
         if (this.config.sortable) {
             const sortHandler = (e) => {
-                const headerCell = e.target.closest('.sortable');
+                const headerCell = e.target.closest('th.sortable');
                 if (headerCell) {
                     const column = headerCell.dataset.column;
                     this.sort(column);
@@ -876,16 +908,6 @@ class QMGrid {
                     ? Math.ceil(this.totalRecords / this.config.pageSize)
                     : Math.ceil(this.filteredData.length / this.config.pageSize);
                 
-                // Debug logging for server-side
-                if (this.config.serverSide && e.target.classList.contains('page-number')) {
-                    console.log('Server-side pagination:', {
-                        totalRecords: this.totalRecords,
-                        pageSize: this.config.pageSize,
-                        totalPages: totalPages,
-                        clickedPage: parseInt(e.target.dataset.page)
-                    });
-                }
-                
                 if (e.target.classList.contains('first-page')) {
                     this.goToPage(1);
                 } else if (e.target.classList.contains('prev-page')) {
@@ -907,35 +929,52 @@ class QMGrid {
             this.eventListeners.set('pagination', { element: this.container, event: 'click', handler: paginationHandler });
         }
 
-        // Export functionality
         if (this.config.exportable) {
-            const exportHandler = (e) => {
-                if (e.target.classList.contains('export-btn')) {
-                    e.preventDefault();
-                    const dropdown = e.target.nextElementSibling;
-                    dropdown.classList.toggle('show');
-                } else if (e.target.classList.contains('export-option')) {
-                    e.preventDefault();
-                    const format = e.target.dataset.format;
-                    this.exportData(format);
-                    
-                    // Hide dropdown
-                    const dropdown = e.target.closest('.export-menu');
-                    dropdown.classList.remove('show');
-                }
-            };
-            this.container.addEventListener('click', exportHandler);
-            this.eventListeners.set('export', { element: this.container, event: 'click', handler: exportHandler });
+            this.attachExportEvents();
+        }
+    }
 
-            // Close dropdown when clicking outside
-            const outsideClickHandler = (e) => {
-                if (!e.target.closest('.export-dropdown')) {
-                    const dropdowns = this.container.querySelectorAll('.export-menu');
-                    dropdowns.forEach(dropdown => dropdown.classList.remove('show'));
-                }
-            };
-            document.addEventListener('click', outsideClickHandler);
-            this.eventListeners.set('export-outside', { element: document, event: 'click', handler: outsideClickHandler });
+    attachExportEvents() {
+        const dropdown = this.container.querySelector('.export-dropdown');
+        const trigger = dropdown.querySelector('.export-btn');
+        const menu = dropdown.querySelector('.export-menu');
+        const setExpanded = (expanded, restoreFocus = false) => {
+            if (restoreFocus) trigger.focus();
+            trigger.setAttribute('aria-expanded', String(expanded));
+            menu.hidden = !expanded;
+            menu.classList.toggle('show', expanded);
+        };
+        const onClick = event => {
+            if (trigger.contains(event.target)) {
+                setExpanded(menu.hidden);
+                return;
+            }
+            const option = event.target.closest('.export-option');
+            if (!menu.hidden && option) {
+                setExpanded(false, true);
+                this.exportData(option.dataset.format);
+            }
+        };
+        const onKeyDown = event => {
+            if (event.key === 'Escape' && !menu.hidden) {
+                event.preventDefault();
+                setExpanded(false, true);
+            }
+        };
+        const onFocusOut = event => {
+            if (!dropdown.contains(event.relatedTarget)) setExpanded(false);
+        };
+        const onOutsideClick = event => {
+            if (!dropdown.contains(event.target)) setExpanded(false);
+        };
+        for (const [key, element, event, handler] of [
+            ['export', dropdown, 'click', onClick],
+            ['export-key', dropdown, 'keydown', onKeyDown],
+            ['export-focus', dropdown, 'focusout', onFocusOut],
+            ['export-outside', dropdown.ownerDocument, 'click', onOutsideClick]
+        ]) {
+            element.addEventListener(event, handler);
+            this.eventListeners.set(key, { element, event, handler });
         }
     }
 
@@ -1114,6 +1153,7 @@ class QMGrid {
     }
 
     goToPage(page) {
+        if (!Number.isSafeInteger(page)) return this;
         if (this.config.serverSide) {
             const totalPages = Math.ceil(this.totalRecords / this.config.pageSize);
             if (page >= 1 && page <= totalPages) {
@@ -1133,12 +1173,13 @@ class QMGrid {
     }
 
     setPageSize(size) {
-        if (typeof size !== 'number' || size < 1) {
-            console.warn('Page size must be a positive number');
+        if (!Number.isSafeInteger(size) || size < 1) {
+            console.warn('Page size must be a positive integer');
             return this;
         }
         
         this.config.pageSize = size;
+        this.syncPageSizeControl();
         this.currentPage = 1;
         
         if (this.config.serverSide) {
@@ -1149,6 +1190,20 @@ class QMGrid {
         
         this.emit('pageSizeChange', { pageSize: size });
         return this;
+    }
+
+    syncPageSizeControl() {
+        const select = this.container.querySelector('.page-size-select');
+        if (!select) return;
+        const size = this.config.pageSize;
+        if (!Array.from(select.options).some(option => Number(option.value) === size)) {
+            const option = document.createElement('option');
+            option.value = size;
+            option.textContent = size;
+            const nextOption = Array.from(select.options).find(entry => Number(entry.value) > size);
+            select.insertBefore(option, nextOption || null);
+        }
+        select.value = String(size);
     }
 
     selectRow(index, selected) {
@@ -1208,7 +1263,10 @@ class QMGrid {
         const loadingDiv = this.container.querySelector('.qmgrid-loading');
         const wrapper = this.container.querySelector('.qmgrid-wrapper table');
         if (loadingDiv) loadingDiv.style.display = 'flex';
-        if (wrapper) wrapper.style.opacity = '0.5';
+        if (wrapper) {
+            wrapper.style.opacity = '0.5';
+            wrapper.setAttribute('aria-busy', 'true');
+        }
         return this;
     }
 
@@ -1216,7 +1274,10 @@ class QMGrid {
         const loadingDiv = this.container.querySelector('.qmgrid-loading');
         const wrapper = this.container.querySelector('.qmgrid-wrapper table');
         if (loadingDiv) loadingDiv.style.display = 'none';
-        if (wrapper) wrapper.style.opacity = '1';
+        if (wrapper) {
+            wrapper.style.opacity = '1';
+            wrapper.removeAttribute('aria-busy');
+        }
         return this;
     }
 
@@ -1415,366 +1476,145 @@ class QMGrid {
      */
     exportData(format, options = {}) {
         const exportOptions = { ...this.config.exportOptions, ...options };
-        const data = this.getExportData(exportOptions);
-        
-        switch (format.toLowerCase()) {
-            case EXPORT_FORMATS.CSV:
-                this.exportToCSV(data, exportOptions);
-                break;
-            case EXPORT_FORMATS.EXCEL:
-                this.exportToExcel(data, exportOptions);
-                break;
-            case EXPORT_FORMATS.PDF:
-                this.exportToPDF(data, exportOptions);
-                break;
-            case EXPORT_FORMATS.PRINT:
-                this.printTable(data, exportOptions);
-                break;
-            default:
-                console.warn(`Unsupported export format: ${format}`);
-                return this;
+        const alert = this.container.querySelector('.qmgrid-export-error');
+        if (alert) alert.textContent = '';
+
+        let data;
+        try {
+            data = this.getExportData(exportOptions);
+            switch (typeof format === 'string' ? format.toLowerCase() : '') {
+                case EXPORT_FORMATS.CSV:
+                    this.exportToCSV(data, exportOptions);
+                    break;
+                case EXPORT_FORMATS.EXCEL:
+                    this.exportToExcel(data, exportOptions);
+                    break;
+                case EXPORT_FORMATS.PDF:
+                    this.openPrintWindow(data, exportOptions, true);
+                    break;
+                case EXPORT_FORMATS.PRINT:
+                    this.openPrintWindow(data, exportOptions, false);
+                    break;
+                default:
+                    throw new Error('Unsupported export format.');
+            }
+        } catch (error) {
+            if (alert) alert.textContent = this.config.language.export.error + ' ' + error.message;
+            this.emit(EVENTS.EXPORT_ERROR, { format, options: exportOptions, error });
+            return this;
         }
-        
+
         this.emit(EVENTS.EXPORT, { format, options: exportOptions, data });
         return this;
     }
 
-    /**
-     * Get data for export based on options
-     * @param {Object} options - Export options
-     * @returns {Array} Export data
-     * @private
-     */
     getExportData(options) {
         if (options.selectedOnly) return this.getSelectedRows();
         if (options.visibleOnly) return [...this.getVisibleRows()];
         return [...this.filteredData];
     }
 
-    /**
-     * Export to CSV format
-     * @param {Array} data - Data to export
-     * @param {Object} options - Export options
-     * @private
-     */
+    getExportValue(row, column, options) {
+        const value = this.getCellValue(row, column.key);
+        if (value == null || value === '') return '';
+        if (column.type === 'date') return this.formatDateForExport(value, options.dateFormat);
+        if (column.type === 'currency') {
+            const number = parseFloat(value);
+            if (Number.isFinite(number)) return number;
+        }
+        return value;
+    }
+
     exportToCSV(data, options) {
-        const separator = options.csvSeparator || ',';
+        const separator = options.csvSeparator == null ? ',' : options.csvSeparator;
+        if (typeof separator !== 'string' || Array.from(separator).length !== 1 || /["\r\n]/.test(separator)) {
+            throw new Error('The CSV separator must be one character other than a quote or line break.');
+        }
+
         const escapeField = value => {
-            const field = value == null ? '' : String(value);
+            let field = value == null ? '' : String(value);
+            // Keep formula-like text out of spreadsheet formulas while preserving real numeric values.
+            if (options.csvMode !== 'raw' && typeof value !== 'number' &&
+                (/^[\s\u0000-\u001f]*[=+@\uff1d\uff0b\uff0d\uff20-]/.test(field) || /^[\t\r\n]/.test(field))) {
+                field = "'" + field;
+            }
             return field.includes(separator) || /["\r\n]/.test(field)
-                ? `"${field.replace(/"/g, '""')}"`
+                ? '"' + field.replace(/"/g, '""') + '"'
                 : field;
         };
-        const headers = this.config.columns.map(col => escapeField(col.title));
-        const rows = data.map(row => 
-            this.config.columns.map(col => {
-                let value = this.getCellValue(row, col.key);
-                
-                // Handle different data types
-                if (col.type === 'date' && value) {
-                    value = this.formatDateForExport(value, options.dateFormat);
-                } else if (col.type === 'currency' && value !== null && value !== undefined) {
-                    value = parseFloat(value) || 0;
-                }
-                
-                return escapeField(value);
-            })
-        );
-        
-        let csvContent = '';
-        if (options.includeHeaders) {
-            csvContent += headers.join(separator) + '\n';
-        }
-        csvContent += rows.map(row => row.join(separator)).join('\n');
-        
-        this.downloadFile(csvContent, `${options.filename}.csv`, 'text/csv');
+
+        const columns = this.config.columns;
+        const rows = data.map(row => columns.map(col => escapeField(this.getExportValue(row, col, options))).join(separator));
+        const header = options.includeHeaders ? columns.map(col => escapeField(col.title)).join(separator) + '\n' : '';
+        this.downloadFile(header + rows.join('\n'), options.filename + '.csv', 'text/csv;charset=utf-8');
     }
 
-    /**
-     * Export to Excel format (using HTML table method)
-     * @param {Array} data - Data to export
-     * @param {Object} options - Export options
-     * @private
-     */
     exportToExcel(data, options) {
-        const headers = this.config.columns.map(col => col.title);
-        const rows = data.map(row => 
-            this.config.columns.map(col => {
-                let value = this.getCellValue(row, col.key);
-                
-                if (col.type === 'date' && value) {
-                    value = this.formatDateForExport(value, options.dateFormat);
-                } else if (col.type === 'currency' && value !== null && value !== undefined) {
-                    value = parseFloat(value) || 0;
-                }
-                
-                return value == null ? '' : value;
-            })
-        );
-        
-        let excelContent = `
-            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-            <head>
-                <meta charset="utf-8">
-                <meta name="ProgId" content="Excel.Sheet">
-                <meta name="Generator" content="QMGrid">
-                <!--[if gte mso 9]>
-                <xml>
-                    <x:ExcelWorkbook>
-                        <x:ExcelWorksheets>
-                            <x:ExcelWorksheet>
-                                <x:Name>${this.escapeHtml(options.excelSheetName)}</x:Name>
-                                <x:WorksheetOptions>
-                                    <x:DisplayGridlines/>
-                                </x:WorksheetOptions>
-                            </x:ExcelWorksheet>
-                        </x:ExcelWorksheets>
-                    </x:ExcelWorkbook>
-                </xml>
-                <![endif]-->
-                <style>
-                    table { border-collapse: collapse; width: 100%; }
-                    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                    th { background-color: #f2f2f2; font-weight: bold; }
-                </style>
-            </head>
-            <body>
-                <table>`;
-        
-        if (options.includeHeaders) {
-            excelContent += '<thead><tr>';
-            headers.forEach(header => {
-                excelContent += `<th>${this.escapeHtml(header)}</th>`;
-            });
-            excelContent += '</tr></thead>';
-        }
-        
-        excelContent += '<tbody>';
-        rows.forEach(row => {
-            excelContent += '<tr>';
-            row.forEach(cell => {
-                excelContent += `<td>${this.escapeHtml(String(cell))}</td>`;
-            });
-            excelContent += '</tr>';
-        });
-        excelContent += '</tbody></table></body></html>';
-        
-        this.downloadFile(excelContent, `${options.filename}.xls`, 'application/vnd.ms-excel');
+        const escapeXml = value => this.escapeHtml(String(value)
+            .replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd'))
+            .replace(/\r/g, '&#13;');
+        const sheetName = String(options.excelSheetName || 'Data')
+            .replace(/[\\/:?*\[\]\u0000-\u001f]/g, '_')
+            .trim().slice(0, 31).replace(/^'+|'+$/g, '') || 'Data';
+        const makeRow = values => '<Row>' + values.map(value => {
+            let type = 'String';
+            if (typeof value === 'number' && Number.isFinite(value)) type = 'Number';
+            if (typeof value === 'boolean') {
+                type = 'Boolean';
+                value = value ? 1 : 0;
+            }
+            return '<Cell><Data ss:Type="' + type + '">' + escapeXml(value) + '</Data></Cell>';
+        }).join('') + '</Row>';
+        const columns = this.config.columns;
+        const header = options.includeHeaders ? makeRow(columns.map(col => String(col.title))) : '';
+        const rows = data.map(row => makeRow(columns.map(col => this.getExportValue(row, col, options)))).join('\n');
+        const workbook = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<?mso-application progid="Excel.Sheet"?>',
+            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"',
+            ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',
+            '<Worksheet ss:Name="' + escapeXml(sheetName) + '"><Table>',
+            header, rows,
+            '</Table></Worksheet></Workbook>'
+        ].join('\n');
+        this.downloadFile(workbook, options.filename + '.xml', 'application/xml;charset=utf-8');
     }
 
-    /**
-     * Export to PDF format (using HTML and print styles)
-     * @param {Array} data - Data to export
-     * @param {Object} options - Export options
-     * @private
-     */
-    exportToPDF(data, options) {
-        const headers = this.config.columns.map(col => col.title);
-        const rows = data.map(row => 
-            this.config.columns.map(col => {
-                let value = this.getCellValue(row, col.key);
-                
-                if (col.type === 'date' && value) {
-                    value = this.formatDateForExport(value, options.dateFormat);
-                } else if (col.type === 'currency' && value !== null && value !== undefined) {
-                    value = parseFloat(value) || 0;
-                }
-                
-                return this.escapeHtml(value);
-            })
-        );
-        
-        const pdfWindow = window.open('', '_blank');
-        if (!pdfWindow) throw new Error('Could not open the PDF print window');
-        pdfWindow.opener = null;
-        const title = this.escapeHtml(options.filename);
-        const pageSize = /^[a-z][a-z0-9-]*$/i.test(options.pdfPageSize) ? options.pdfPageSize : 'A4';
-        const orientation = options.pdfOrientation === 'landscape' ? 'landscape' : 'portrait';
-        let pdfContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="utf-8">
-                <title>${title}</title>
-                <style>
-                    @page {
-                        size: ${pageSize} ${orientation};
-                        margin: 1cm;
-                    }
-                    body {
-                        font-family: Arial, sans-serif;
-                        font-size: 12px;
-                        margin: 0;
-                        padding: 0;
-                    }
-                    h1 {
-                        text-align: center;
-                        margin-bottom: 20px;
-                        font-size: 18px;
-                    }
-                    table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        margin: 0 auto;
-                    }
-                    th, td {
-                        border: 1px solid #ddd;
-                        padding: 8px;
-                        text-align: left;
-                        word-wrap: break-word;
-                    }
-                    th {
-                        background-color: #f2f2f2;
-                        font-weight: bold;
-                    }
-                    tr:nth-child(even) {
-                        background-color: #f9f9f9;
-                    }
-                    @media print {
-                        body { print-color-adjust: exact; }
-                        table { page-break-inside: auto; }
-                        tr { page-break-inside: avoid; page-break-after: auto; }
-                        th { page-break-after: avoid; }
-                    }
-                </style>
-            </head>
-            <body>
-                <h1>${title}</h1>
-                <table>`;
-        
-        if (options.includeHeaders) {
-            pdfContent += '<thead><tr>';
-            headers.forEach(header => {
-                pdfContent += `<th>${this.escapeHtml(header)}</th>`;
-            });
-            pdfContent += '</tr></thead>';
-        }
-        
-        pdfContent += '<tbody>';
-        rows.forEach(row => {
-            pdfContent += '<tr>';
-            row.forEach(cell => {
-                pdfContent += `<td>${cell}</td>`;
-            });
-            pdfContent += '</tr>';
-        });
-        pdfContent += `
-                </tbody>
-                </table>
-                <script>
-                    window.onload = function() {
-                        window.print();
-                        setTimeout(() => window.close(), 1000);
-                    };
-                </script>
-            </body>
-            </html>`;
-        
-        pdfWindow.document.write(pdfContent);
-        pdfWindow.document.close();
-    }
-
-    /**
-     * Print table data
-     * @param {Array} data - Data to print
-     * @param {Object} options - Print options
-     * @private
-     */
-    printTable(data, options) {
-        const headers = this.config.columns.map(col => col.title);
-        const rows = data.map(row => 
-            this.config.columns.map(col => {
-                let value = this.getCellValue(row, col.key);
-                
-                if (col.type === 'date' && value) {
-                    value = this.formatDateForExport(value, options.dateFormat);
-                } else if (col.type === 'currency' && value !== null && value !== undefined) {
-                    value = parseFloat(value) || 0;
-                }
-                
-                return this.escapeHtml(value);
-            })
-        );
-        
+    openPrintWindow(data, options, pdf) {
         const printWindow = window.open('', '_blank');
-        if (!printWindow) throw new Error('Could not open the print window');
+        if (!printWindow) throw new Error('Allow popups for this page to open the print dialog.');
         printWindow.opener = null;
+
         const title = this.escapeHtml(options.filename);
-        let printContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="utf-8">
-                <title>Print - ${title}</title>
-                <style>
-                    body {
-                        font-family: Arial, sans-serif;
-                        margin: 20px;
-                        font-size: 12px;
-                    }
-                    h1 {
-                        text-align: center;
-                        margin-bottom: 20px;
-                        color: #333;
-                    }
-                    table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        margin: 0 auto;
-                    }
-                    th, td {
-                        border: 1px solid #ddd;
-                        padding: 8px;
-                        text-align: left;
-                    }
-                    th {
-                        background-color: #f2f2f2;
-                        font-weight: bold;
-                    }
-                    tr:nth-child(even) {
-                        background-color: #f9f9f9;
-                    }
-                    @media print {
-                        body { margin: 0; }
-                        table { page-break-inside: auto; }
-                        tr { page-break-inside: avoid; page-break-after: auto; }
-                        th { page-break-after: avoid; }
-                    }
-                </style>
-            </head>
-            <body>
-                <h1>${title}</h1>
-                <table>`;
-        
-        if (options.includeHeaders) {
-            printContent += '<thead><tr>';
-            headers.forEach(header => {
-                printContent += `<th>${this.escapeHtml(header)}</th>`;
-            });
-            printContent += '</tr></thead>';
-        }
-        
-        printContent += '<tbody>';
-        rows.forEach(row => {
-            printContent += '<tr>';
-            row.forEach(cell => {
-                printContent += `<td>${cell}</td>`;
-            });
-            printContent += '</tr>';
-        });
-        printContent += `
-                </tbody>
-                </table>
-                <script>
-                    window.onload = function() {
-                        window.print();
-                    };
-                </script>
-            </body>
-            </html>`;
-        
-        printWindow.document.write(printContent);
-        printWindow.document.close();
+        const size = /^[a-z][a-z0-9-]*$/i.test(options.pdfPageSize) ? options.pdfPageSize : 'A4';
+        const orientation = options.pdfOrientation === 'landscape' ? 'landscape' : 'portrait';
+        const pageStyle = pdf ? '@page { size: ' + size + ' ' + orientation + '; margin: 1cm; }' : '';
+        const columns = this.config.columns;
+        const header = options.includeHeaders
+            ? '<thead><tr>' + columns.map(col => '<th scope="col">' + this.escapeHtml(col.title) + '</th>').join('') + '</tr></thead>'
+            : '';
+        const rows = data.map(row => '<tr>' + columns.map(col =>
+            '<td>' + this.escapeHtml(this.getExportValue(row, col, options)) + '</td>'
+        ).join('') + '</tr>').join('\n');
+
+        const printDocument = printWindow.document;
+        printDocument.open();
+        printDocument.write([
+            '<!DOCTYPE html><html><head><meta charset="utf-8">',
+            '<title>' + title + '</title>',
+            '<style>',
+            pageStyle,
+            'body { font: 12px Arial, sans-serif; margin: ' + (pdf ? '0' : '20px') + '; }',
+            'h1 { text-align: center; font-size: 18px; }',
+            'table { border-collapse: collapse; width: 100%; }',
+            'th, td { border: 1px solid #ddd; padding: 8px; text-align: left; overflow-wrap: anywhere; }',
+            'th, tbody tr:nth-child(even) { background: #f2f2f2; }',
+            '@media print { body { margin: 0; print-color-adjust: exact; } tr { break-inside: avoid; } }',
+            '</style></head><body><h1>' + title + '</h1><table>',
+            header, '<tbody>', rows, '</tbody></table></body></html>'
+        ].join('\n'));
+        printWindow.addEventListener('load', () => printWindow.print(), { once: true });
+        printDocument.close();
     }
 
     /**
@@ -1792,9 +1632,12 @@ class QMGrid {
         link.download = filename;
         link.style.display = 'none';
         document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        try {
+            link.click();
+        } finally {
+            link.remove();
+            setTimeout(() => window.URL.revokeObjectURL(url), 0);
+        }
     }
 
     /**
@@ -1808,10 +1651,12 @@ class QMGrid {
         try {
             const date = new Date(value);
             if (isNaN(date.getTime())) return String(value);
-            
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
+
+            const dateOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+            if (dateOnly && date.toISOString().slice(0, 10) !== value) return value;
+            const year = dateOnly ? value.slice(0, 4) : date.getFullYear();
+            const month = dateOnly ? value.slice(5, 7) : String(date.getMonth() + 1).padStart(2, '0');
+            const day = dateOnly ? value.slice(8) : String(date.getDate()).padStart(2, '0');
             
             switch (format) {
                 case 'YYYY-MM-DD':
@@ -1821,7 +1666,7 @@ class QMGrid {
                 case 'DD/MM/YYYY':
                     return `${day}/${month}/${year}`;
                 default:
-                    return date.toLocaleDateString();
+                    return date.toLocaleDateString(undefined, dateOnly ? { timeZone: 'UTC' } : undefined);
             }
         } catch (error) {
             return String(value);

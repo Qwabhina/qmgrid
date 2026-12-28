@@ -137,15 +137,183 @@ test('CSV preserves headers and falsy values, and print output encodes ordinary 
         table.exportData('csv');
         equal(csv, '"Count, total",Active & approved\n0,false');
         let html;
-        window.open = () => ({ document: { write: content => { html = content; }, close() {} } });
+        let printCount = 0;
+        window.open = () => {
+            let onLoad;
+            return {
+                addEventListener: (event, handler) => { if (event === 'load') onLoad = handler; },
+                print: () => { printCount++; },
+                document: { open() {}, write: content => { html = content; }, close() { onLoad(); } }
+            };
+        };
         for (const format of ['print', 'pdf']) {
-            table.exportData(format, { filename: 'Current & archived' });
+            table.exportData(format, { filename: 'Current & archived', pdfPageSize: 'A3', pdfOrientation: 'landscape' });
             equal(html.includes('<h1>Current &amp; archived</h1>'), true);
-            equal(html.includes('<th>Active &amp; approved</th>'), true);
+            equal(html.includes('<th scope="col">Active &amp; approved</th>'), true);
             equal(html.includes('<td>0</td>'), true);
+            equal(html.includes('@page { size: A3 landscape'), format === 'pdf');
+            equal(html.includes('<script>'), false);
         }
+        equal(printCount, 2);
     } finally {
         window.open = open;
+        table.destroy();
+    }
+});
+
+test('Sortable headers provide native buttons, announce sort state, and retain focus', () => {
+    const table = grid({
+        data: [{ name: 'Zara', age: 10 }, { name: 'Ada', age: 20 }],
+        columns: [...columns, { key: 'age', title: 'Age' }, { key: 'name', title: 'Fixed', sortable: false }]
+    });
+    try {
+        const button = () => table.container.querySelector('.qmgrid-sort-button');
+        equal([button().tagName, button().type, button().tabIndex], ['BUTTON', 'button', 0]);
+        equal(table.container.querySelectorAll('.qmgrid-sort-button').length, 2);
+        equal(table.container.querySelector('th[aria-sort]'), null);
+        button().focus();
+        button().click();
+        equal(table.filteredData.map(row => row.name), ['Ada', 'Zara']);
+        equal(document.activeElement === button(), true);
+        equal(button().parentElement.getAttribute('aria-sort'), 'ascending');
+        button().click();
+        equal(button().parentElement.getAttribute('aria-sort'), 'descending');
+        table.container.querySelectorAll('.qmgrid-sort-button')[1].click();
+        equal(button().parentElement.hasAttribute('aria-sort'), false);
+        equal(table.container.querySelectorAll('th[aria-sort]').length, 1);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('Pagination restores focus and keeps custom page sizes synchronized', () => {
+    const table = grid({ pageSize: 2, data: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] });
+    try {
+        const size = table.container.querySelector('.page-size-select');
+        const next = table.container.querySelector('.next-page');
+        equal(size.value, '2');
+        next.focus();
+        next.click();
+        const current = table.container.querySelector('.page-number[aria-current="page"]');
+        equal([current.textContent, current === document.activeElement], ['2', true]);
+        table.removeRow(2);
+        equal(table.container.querySelector('.page-number[aria-current="page"]').textContent, '1');
+        table.setPageSize(7).setPageSize(NaN);
+        equal([size.value, table.config.pageSize], ['7', 7]);
+        size.value = '2';
+        size.dispatchEvent(new Event('change'));
+        equal(table.config.pageSize, 2);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('Selection controls retain focus and radio groups are isolated per grid', () => {
+    const first = grid({ selectable: true, data: [{ name: 'A' }] });
+    const second = grid({ selectable: true, data: [{ name: 'B' }] });
+    try {
+        const radio = table => table.container.querySelector('input[type="radio"]');
+        radio(first).focus();
+        radio(first).click();
+        equal(document.activeElement === radio(first), true);
+        radio(second).click();
+        equal([radio(first).checked, radio(second).checked], [true, true]);
+    } finally {
+        first.destroy();
+        second.destroy();
+    }
+});
+
+test('Export disclosure supports nested icon clicks, Escape, focus departure, and activation', () => {
+    const table = grid();
+    try {
+        const trigger = table.container.querySelector('.export-btn');
+        const menu = table.container.querySelector('.export-menu');
+        const first = menu.querySelector('.export-option');
+        equal([trigger.type, trigger.getAttribute('aria-controls'), menu.hidden], ['button', menu.id, true]);
+        trigger.querySelector('path').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        equal([trigger.getAttribute('aria-expanded'), menu.hidden], ['true', false]);
+        first.focus();
+        equal(document.activeElement === first, true);
+        first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        equal([trigger.getAttribute('aria-expanded'), menu.hidden, document.activeElement === trigger], ['false', true, true]);
+        trigger.click();
+        first.focus();
+        table.container.querySelector('.search-input').focus();
+        equal(menu.hidden, true);
+        trigger.click();
+        let format;
+        table.on('export', event => { format = event.format; });
+        table.downloadFile = () => {};
+        first.click();
+        equal([format, menu.hidden, document.activeElement === trigger], ['csv', true, true]);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('Blocked print windows announce failure and do not emit export success', () => {
+    const table = grid();
+    const open = window.open;
+    try {
+        window.open = () => null;
+        const events = [];
+        table.on('exportError', ({ format, error }) => events.push([format, error instanceof Error]));
+        table.on('export', ({ format }) => events.push(format));
+        const trigger = table.container.querySelector('.export-btn');
+        trigger.click();
+        table.container.querySelector('[data-format="pdf"]').click();
+        const alert = table.container.querySelector('[role="alert"]');
+        equal(alert.textContent.includes('Allow popups'), true);
+        equal(document.activeElement === trigger, true);
+        table.exportData('print');
+        equal(events, [['pdf', true], ['print', true]]);
+        table.downloadFile = () => {};
+        table.exportData('csv');
+        equal(alert.textContent, '');
+        equal(events.at(-1), 'csv');
+    } finally {
+        window.open = open;
+        table.destroy();
+    }
+});
+
+test('CSV spreadsheet mode protects text while raw mode preserves exact fields', () => {
+    const table = grid({
+        data: [{ name: '+ notes', amount: -5 }, { name: 'two; "lines"\rnext', amount: 0 }],
+        columns: [{ key: 'name', title: '- label' }, { key: 'amount', title: 'Amount' }]
+    });
+    try {
+        let content;
+        table.downloadFile = value => { content = value; };
+        table.exportData('csv', { csvSeparator: ';' });
+        equal(content, `'- label;Amount\n'+ notes;-5\n"two; ""lines""\rnext";0`);
+        table.exportData('csv', { csvSeparator: ';', csvMode: 'raw' });
+        equal(content, `- label;Amount\n+ notes;-5\n"two; ""lines""\rnext";0`);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('Excel exports valid XML with typed cells, a matching extension, and normalized sheet names', () => {
+    const table = grid({
+        data: [{ name: '+ Notes & labels', amount: 0, active: false, date: '2026-01-05' }],
+        columns: [...columns, { key: 'amount', title: 'Amount' }, { key: 'active', title: 'Active' },
+            { key: 'date', title: 'Date', type: 'date' }]
+    });
+    try {
+        let download;
+        table.downloadFile = (...args) => { download = args; };
+        table.exportData('excel', { filename: 'records', excelSheetName: 'Sales / Europe', dateFormat: 'DD/MM/YYYY' });
+        equal(download.slice(1), ['records.xml', 'application/xml;charset=utf-8']);
+        const xml = new DOMParser().parseFromString(download[0], 'application/xml');
+        equal(xml.querySelector('parsererror'), null);
+        const ns = 'urn:schemas-microsoft-com:office:spreadsheet';
+        equal(xml.getElementsByTagNameNS(ns, 'Worksheet')[0].getAttributeNS(ns, 'Name'), 'Sales _ Europe');
+        equal(Array.from(xml.getElementsByTagNameNS(ns, 'Data')).slice(4).map(cell =>
+            [cell.getAttributeNS(ns, 'Type'), cell.textContent]),
+        [['String', '+ Notes & labels'], ['Number', '0'], ['Boolean', '0'], ['String', '05/01/2026']]);
+    } finally {
         table.destroy();
     }
 });

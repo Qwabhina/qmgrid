@@ -504,9 +504,9 @@ app.post('/api/employees', async (req, res) => {
 QMGrid includes comprehensive export capabilities:
 
 ### Supported Formats
-- **CSV** - Comma-separated values with customizable separators
-- **Excel** - Microsoft Excel format (.xls)
-- **PDF** - Portable Document Format with print optimization
+- **CSV** - Delimited text with configurable separators. Spreadsheet mode prefixes formula-like text in headers and values. Use `csvMode: 'raw'` for data interchange where exact text matters.
+- **Excel** - Excel XML Spreadsheet 2003 (`.xml`) with typed text, numeric, and boolean cells
+- **PDF** - Opens a print layout. Choose **Save as PDF** in a browser that offers it.
 - **Print** - Direct browser printing with optimized layout
 
 ### Export Options
@@ -520,6 +520,7 @@ const table = new QMGrid('#table', {
         visibleOnly: false,           // Export only visible rows
         dateFormat: 'YYYY-MM-DD',     // Date format
         csvSeparator: ',',            // CSV separator
+        csvMode: 'spreadsheet',       // Use 'raw' for exact CSV text
         pdfOrientation: 'portrait',   // PDF orientation
         pdfPageSize: 'A4',           // PDF page size
         excelSheetName: 'Data'       // Excel sheet name
@@ -550,11 +551,14 @@ table.exportData('excel', {
 ```
 
 ### Built-in Export UI
-The table automatically includes an export dropdown when `exportable: true`:
-- Click the export button to see available formats
-- Supports keyboard navigation
-- Responsive design for mobile devices
-- Customizable labels via language options
+When `exportable: true`, focus **Export** and press Enter or Space to open it.
+Use Tab or Shift+Tab to move through the formats, then press Enter or Space to
+activate one. Escape closes the options and returns focus to **Export**.
+Sortable column headers also use Enter and Space and announce the active sort direction.
+
+When a print window is blocked, QMGrid displays a message and emits
+`exportError` with `{ format, options, error }`. The `export` event signals
+that QMGrid started a download or opened the print view. See [Export Options](EXPORT_FEATURES.md).
 
 ## 🔧 Advanced Usage
 

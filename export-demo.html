@@ -158,7 +158,7 @@
                 <div class="export-controls">
                     <button class="btn btn-success" onclick="customExport('csv')">📄 Export CSV</button>
                     <button class="btn btn-info" onclick="customExport('excel')">📊 Export Excel</button>
-                    <button class="btn btn-warning" onclick="customExport('pdf')">📋 Export PDF</button>
+                    <button class="btn btn-warning" onclick="customExport('pdf')">📋 Save as PDF…</button>
                     <button class="btn btn-primary" onclick="customExport('print')">🖨️ Print Table</button>
                 </div>
             </div>
@@ -266,6 +266,7 @@
         table.on('export', (data) => {
             logEvent(`Exported ${data.data.length} rows as ${data.format.toUpperCase()} with filename "${data.options.filename}"`);
         });
+        table.on('exportError', ({ error }) => logEvent(error.message));
 
         table.on('rowSelect', (data) => {
             logEvent(`Row ${data.selected ? 'selected' : 'deselected'} at index ${data.index}. Total selected: ${data.selectedRows.length}`);

@@ -5,31 +5,31 @@
 ## 📁 Files Overview
 
 ```
-vanilla-datatable/
-├── 📄 vanilla-datatable.js     # Main library file (ES6 class)
-├── 🎨 vanilla-datatable.css    # Complete styling with responsive design
-├── 📝 vanilla-datatable.d.ts   # TypeScript definitions
-├── 🚀 index.html               # Interactive demo with examples
-├── 📖 README.md                # Main documentation
-├── 📋 IMPROVEMENTS.md          # Detailed improvement documentation
-├── 📦 package.json             # Package metadata and configuration
-└── 📁 .vscode/                 # VS Code settings (optional)
+qmgrid/
+├── qmgrid.js             # Browser library and CommonJS entry
+├── qmgrid.css            # Responsive styles and themes
+├── qmgrid.d.ts           # TypeScript declarations
+├── index.html            # Interactive demo
+├── export-demo.html      # Export demo
+├── server-side-demo.html # Server-side demo
+├── theme-demo.html       # Theme demo
+├── README.md             # Main documentation
+├── package.json          # npm metadata and scripts
+└── test/                 # Headless browser regression tests
 ```
 
 ## 🎯 Core Files
 
-### `vanilla-datatable.js` (Main Library)
-- **Size**: ~25KB (unminified)
+### `qmgrid.js` (Main Library)
 - **Features**: Complete data table functionality
 - **Dependencies**: None (pure vanilla JavaScript)
 - **Browser Support**: Modern browsers (ES6+)
 
-### `vanilla-datatable.css` (Styling)
-- **Size**: ~15KB
+### `qmgrid.css` (Styling)
 - **Features**: Responsive design, dark mode, accessibility
 - **Includes**: All necessary styles for the table
 
-### `vanilla-datatable.d.ts` (TypeScript)
+### `qmgrid.d.ts` (TypeScript)
 - **Purpose**: Type definitions for TypeScript projects
 - **Coverage**: Complete API with JSDoc comments
 - **Benefits**: IntelliSense and type checking
@@ -58,8 +58,8 @@ vanilla-datatable/
 
 ### `package.json`
 - **Version**: 0.2.0
-- **Main**: Points to vanilla-datatable.js
-- **Types**: Points to vanilla-datatable.d.ts
+- **Main**: Points to `qmgrid.js`
+- **Types**: Points to `qmgrid.d.ts`
 - **Files**: Lists all files included in npm package
 - **Keywords**: Enhanced with new feature keywords
 
@@ -72,12 +72,13 @@ vanilla-datatable/
 
 ## 🔧 Development
 
-No build process required! The library is written in vanilla JavaScript and can be used directly in the browser.
+The browser uses the JavaScript and CSS directly. Run `npm run build` for a
+syntax check, `npm test` for the Chromium regression suite, and `npm pack` to
+create the installable tarball.
 
 ### For TypeScript Projects:
 ```typescript
-import { QMGrid } from './qmgrid.js';
-// TypeScript definitions are automatically loaded
+import QMGrid, { type QMGridConfig } from 'qmgrid';
 ```
 
 ### For Module Systems:
@@ -94,21 +95,9 @@ define(['./qmgrid.js'], function(QMGrid) {
 // QMGrid is automatically available as window.QMGrid
 ```
 
-## 📊 File Sizes
-
-| File | Size | Purpose |
-|------|------|---------|
-| `vanilla-datatable.js` | ~25KB | Main functionality |
-| `vanilla-datatable.css` | ~15KB | Complete styling |
-| `vanilla-datatable.d.ts` | ~3KB | TypeScript definitions |
-| `index.html` | ~12KB | Demo and examples |
-| **Total Core** | **~43KB** | **Production files** |
-
 ## 🎯 Production Deployment
 
 For production, you only need:
-- `vanilla-datatable.js`
-- `vanilla-datatable.css`
-- `vanilla-datatable.d.ts` (if using TypeScript)
-
-The library is already optimized and minification is optional since it's relatively small and well-structured.
+- `qmgrid.js`
+- `qmgrid.css`
+- `qmgrid.d.ts` for TypeScript consumers
