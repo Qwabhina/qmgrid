@@ -15,7 +15,7 @@ This library has been significantly enhanced with:
 - ✅ **Type Safety** - Enhanced TypeScript definitions
 - 🆕 **Server-Side Processing** - Native support for server-side pagination, search, and sorting
 
-*See [IMPROVEMENTS.md](IMPROVEMENTS.md) for detailed information about all enhancements.*
+See the [changelog](CHANGELOG.md) for release history.
 
 ## 🚀 Features
 
@@ -500,8 +500,11 @@ native modal dialogs.
 - `index.html` - Interactive demo with examples
 - `server-side-demo.html` - Server-side processing demonstration
 - `export-demo.html` - Export functionality showcase
+- `theme-demo.html` - Light and dark theme demonstration
 - `README.md` - This documentation
-- `IMPROVEMENTS.md` - Detailed improvement documentation
+
+See the [server-side guide](SERVER_SIDE_GUIDE.md), [export guide](EXPORT_FEATURES.md),
+and [theme guide](THEME_GUIDE.md) for integration details.
 
 ## 📤 Export Functionality
 
