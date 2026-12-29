@@ -475,6 +475,128 @@ test('Refresh waits for retries and a timeout reports an error', async () => {
     }
 });
 
+test('Refresh recovers to the last server page when results shrink', async () => {
+    const first = [{ name: 'One' }, { name: 'Two' }];
+    const originalLast = [{ name: 'Seven' }, { name: 'Eight' }];
+    const recovered = [{ name: 'Three' }];
+    const requests = [];
+    let shrinking = false;
+    let finishCorrection;
+    window.fetch = (url, options) => {
+        const params = JSON.parse(options.body);
+        requests.push(params);
+        if (!shrinking) {
+            const data = params.page === 4 ? originalLast : first;
+            return Promise.resolve(reply({ data, total: 8, draw: params.draw }));
+        }
+        if (params.page === 4) return Promise.resolve(reply({ data: [], total: 3, draw: params.draw }));
+        return new Promise(resolve => {
+            finishCorrection = () => resolve(reply({ data: recovered, total: 3, draw: params.draw }));
+        });
+    };
+    const table = grid({
+        serverSide: true, pageSize: 2, selectable: true,
+        ajax: { url: 'data', method: 'POST', data: params => ({ ...params, filter: 'sample' }) }
+    });
+    try {
+        await nextPage(table);
+        await nextPage(table, () => table.goToPage(4));
+        shrinking = true;
+        const events = [];
+        table.on('serverRequestStart', payload => events.push(['start', payload]));
+        table.on('serverDataLoaded', ({ page }) => events.push(['loaded', page]));
+        table.on('serverRequestEnd', ({ page }) => events.push(['end', page]));
+        table.on('pageChange', ({ page }) => events.push(['page', page]));
+        let settled = false;
+        const refresh = table.refresh().then(() => { settled = true; });
+        await wait(0);
+        equal(requests.map(({ page, filter }) => [page, filter]), [[1, 'sample'], [4, 'sample'], [4, 'sample'], [2, 'sample']]);
+        equal(requests[2].draw !== requests[3].draw, true);
+        equal([settled, table.isLoading, table.currentPage, table.filteredData], [false, true, 4, originalLast]);
+        finishCorrection();
+        await refresh;
+        equal([table.currentPage, table.totalRecords, table.filteredData], [2, 3, recovered]);
+        equal(events.map(([event, payload]) => [event, typeof payload === 'number' ? payload : payload.page]),
+            [['start', 4], ['loaded', 2], ['page', 2], ['end', 2]]);
+        equal(table.container.querySelector('[aria-current="page"]').dataset.page, '2');
+        equal(table.container.querySelector('.qmgrid-info').textContent, 'Showing 3 to 3 of 3 entries');
+        table.container.querySelector('.row-select-checkbox').click();
+        equal(table.getSelectedRows(), recovered);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('An empty server result returns to page one without repeating the request', async () => {
+    const requests = [];
+    let emptied = false;
+    window.fetch = async url => {
+        const page = Number(new URL(url).searchParams.get('page'));
+        requests.push(page);
+        return reply(emptied ? { data: [], total: 0 } : { data: [{ name: 'Row ' + page }], total: 3 });
+    };
+    const table = grid({ serverSide: true, pageSize: 1, ajax: { url: 'data' } });
+    try {
+        await nextPage(table);
+        await nextPage(table, () => table.goToPage(3));
+        emptied = true;
+        await table.refresh();
+        equal(requests, [1, 3, 3]);
+        equal([table.currentPage, table.totalRecords, table.filteredData], [1, 0, []]);
+        equal(table.container.querySelector('.qmgrid-empty').hidden, false);
+        equal(Array.from(table.container.querySelectorAll('.page-btn')).every(button => button.disabled), true);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('A response with an omitted total does not move the loaded page', async () => {
+    const requests = [];
+    window.fetch = async url => {
+        const page = Number(new URL(url).searchParams.get('page'));
+        requests.push(page);
+        return reply(page === 1 ? { data: [{ name: 'First' }], total: 2 } : { data: [{ name: 'Second' }] });
+    };
+    const table = grid({ serverSide: true, pageSize: 1, ajax: { url: 'data' } });
+    try {
+        await nextPage(table);
+        await nextPage(table, () => table.goToPage(2));
+        equal(requests, [1, 2]);
+        equal([table.currentPage, table.totalRecords, table.filteredData], [2, 2, [{ name: 'Second' }]]);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('A superseded corrective request cannot replace a newer search result', async () => {
+    let shrinking = false;
+    let correction;
+    window.fetch = async (url, options) => {
+        const query = new URL(url).searchParams;
+        const page = Number(query.get('page'));
+        if (query.get('search')) return reply({ data: [{ name: 'Match' }], total: 1 });
+        if (!shrinking) return reply({ data: [{ name: 'Loaded' }], total: 3 });
+        if (page === 3) return reply({ data: [], total: 2 });
+        return new Promise(resolve => { correction = { resolve, signal: options.signal }; });
+    };
+    const table = grid({ serverSide: true, pageSize: 1, ajax: { url: 'data' } });
+    try {
+        await nextPage(table);
+        await nextPage(table, () => table.goToPage(3));
+        shrinking = true;
+        const refresh = table.refresh();
+        await wait(0);
+        equal(Boolean(correction), true);
+        await nextPage(table, () => table.search('Match'));
+        equal(correction.signal.aborted, true);
+        correction.resolve(reply({ data: [{ name: 'Stale result' }], total: 2 }));
+        await refresh;
+        equal([table.currentPage, table.totalRecords, table.filteredData], [1, 1, [{ name: 'Match' }]]);
+    } finally {
+        table.destroy();
+    }
+});
+
 test('Destroy settles an in-flight refresh and cancels scheduled retries', async () => {
     let attempts = 0;
     let shouldFail = false;

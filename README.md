@@ -615,13 +615,31 @@ table.removeRow(-1); // Warns about invalid index
 
 ## 📝 License
 
-MIT License - feel free to use in personal and commercial projects.
+QMGrid is available under the [MIT License](LICENSE).
 
 ## 🤝 Contributing
 
 Run `npm run build` to check the distributable script and `npm test` to run
 the regression suite in headless Chromium. The suite uses an installed Edge,
 Chrome, or Chromium. Set `QMGRID_BROWSER` to an executable path if needed.
+
+Release checks use Node.js 24 and the locked development tools:
+
+```sh
+npm ci
+npm exec -- playwright install --with-deps --only-shell chromium firefox webkit
+npm run verify:release
+```
+
+The release check installs the npm tarball offline into a temporary consumer
+project, checks CommonJS and ESM imports, and compiles the installed types
+in strict mode. The browser suite runs in Chromium, Firefox, and WebKit.
+GitHub Actions runs the same checks on pull requests, pushes to `main`, and
+version tags.
+
+The legacy `filterable` and `loading` options are deprecated. Use
+`searchable` to control the search input and `showLoading()` or
+`hideLoading()` to control the loading indicator.
 
 Contributions are welcome! The codebase now includes:
 - Comprehensive JSDoc documentation
@@ -852,10 +870,6 @@ function toggleColumn(columnKey) {
 2. **Custom Renderers**: Keep render functions simple to avoid performance issues
 3. **DOM Updates**: Batch multiple operations when possible
 4. **Memory**: Call `destroy()` when removing tables from DOM
-
-## License
-
-MIT License - feel free to use in personal and commercial projects.
 
 ## Contributing
 

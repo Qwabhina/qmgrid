@@ -6,6 +6,9 @@ All notable changes to QMGrid will be documented in this file.
 
 ## [0.2.0]
 
+- Recover invalid server-side pages when the result count shrinks.
+- Add automated release checks for the browser matrix, installed tarball, and TypeScript declarations.
+- Include the MIT license and deprecate the unused `filterable` and `loading` options.
 - Repaired npm packaging and TypeScript declarations.
 - Render grid data as text by default. Custom renderers can return a DOM node or opt in to using trusted HTML.
 - Keep client selections tied to their records and scope server selections and visible exports to the loaded page.

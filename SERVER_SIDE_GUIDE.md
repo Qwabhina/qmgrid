@@ -135,6 +135,12 @@ ajax: {
 
 ## Response Format
 
+Return the total number of records matching the current query before
+pagination. If this count shrinks and the requested page no longer exists,
+QMGrid fetches the new last page before completing the request. A total of
+zero shows page one immediately. The `serverDataLoaded` event reports the
+page that was actually loaded.
+
 ### Standard Response
 
 ```json

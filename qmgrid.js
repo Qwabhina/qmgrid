@@ -251,7 +251,6 @@ class QMGrid {
             pagination: true,
             pageSize: DEFAULTS.PAGE_SIZE,
             sortable: true,
-            filterable: true,
             searchable: true,
             selectable: false,
             multiSelect: false,
@@ -259,7 +258,6 @@ class QMGrid {
             striped: true,
             bordered: true,
             hover: true,
-            loading: false,
             emptyMessage: 'No data available',
             exportable: true,
             errorDialogs: true,
@@ -1457,15 +1455,13 @@ class QMGrid {
     async loadServerData() {
         const ajax = this.config.ajax;
         const mapping = this.config.serverResponse;
-        const retryAttempts = Number.isInteger(ajax.retryAttempts) && ajax.retryAttempts >= 0
-            ? ajax.retryAttempts : DEFAULTS.MAX_RETRY_ATTEMPTS;
-        const retryDelay = ajax.retryDelay == null ? DEFAULTS.RETRY_DELAY : ajax.retryDelay;
         this.cancelServerRequest();
         const request = new AbortController();
         this.currentRequest = request;
         const isCurrent = () => this.currentRequest === request;
-        const params = {
-            page: this.currentPage,
+        const initialPage = this.currentPage;
+        let params = {
+            page: initialPage,
             pageSize: this.config.pageSize,
             search: this.searchTerm,
             sortBy: this.sortColumn,
@@ -1477,32 +1473,33 @@ class QMGrid {
         this.isLoading = true;
         this.showLoading();
         try {
-            this.emit(EVENTS.SERVER_REQUEST_START, eventData);
+            this.emit(EVENTS.SERVER_REQUEST_START, { ...eventData });
             if (!isCurrent()) return;
-            const requestData = ajax.data ? ajax.data(params) : params;
-            if (!isCurrent() || (ajax.beforeSend && ajax.beforeSend(requestData, params) === false)) return;
-
-            let result;
-            for (let attempt = 0; isCurrent(); attempt++) {
-                try {
-                    result = await this.fetchServerPage(ajax, mapping, requestData, params.draw, request.signal);
-                    break;
-                } catch (error) {
-                    if (!isCurrent()) return;
-                    if (attempt >= retryAttempts) throw error;
-                    await this.waitForRetry(retryDelay * (attempt + 1), request.signal);
-                }
+            let result = await this.requestServerPage(ajax, mapping, params, request.signal);
+            // A shrinking result set may require another request for a lower page.
+            while (isCurrent() && result && result.total !== null) {
+                const lastPage = Math.max(1, Math.ceil(result.total / params.pageSize));
+                if (params.page <= lastPage) break;
+                eventData.page = lastPage;
+                params = { ...params, page: lastPage };
+                if (result.total === 0) break;
+                params.draw = ++this.requestId;
+                result = await this.requestServerPage(ajax, mapping, params, request.signal);
             }
             if (!isCurrent() || !result) return;
 
-            const { data, total } = result;
+            const offset = (params.page - 1) * params.pageSize;
+            const data = result.total === 0 ? [] : result.data;
+            const total = result.total == null ? (data.length ? offset + data.length : 0) : result.total;
+            this.currentPage = params.page;
             this.originalData = [...data];
             this.filteredData = [...data];
             this.totalRecords = total;
-            this.serverPageOffset = (params.page - 1) * params.pageSize;
+            this.serverPageOffset = offset;
             this.selectedRows.clear();
             this.render();
             if (isCurrent()) this.emit(EVENTS.SERVER_DATA_LOADED, { ...eventData, data, total });
+            if (isCurrent() && params.page !== initialPage) this.emit(EVENTS.PAGE_CHANGE, { page: params.page });
         } catch (error) {
             if (!isCurrent()) return;
             if (ajax.error) ajax.error(error, params.page, params.search);
@@ -1521,6 +1518,24 @@ class QMGrid {
                 this.emit(EVENTS.SERVER_REQUEST_END, eventData);
             }
         }
+    }
+
+    async requestServerPage(ajax, mapping, params, signal) {
+        const requestData = ajax.data ? ajax.data(params) : params;
+        if (signal.aborted || (ajax.beforeSend && ajax.beforeSend(requestData, params) === false)) return null;
+        const retryAttempts = Number.isInteger(ajax.retryAttempts) && ajax.retryAttempts >= 0
+            ? ajax.retryAttempts : DEFAULTS.MAX_RETRY_ATTEMPTS;
+        const retryDelay = ajax.retryDelay == null ? DEFAULTS.RETRY_DELAY : ajax.retryDelay;
+        for (let attempt = 0; !signal.aborted; attempt++) {
+            try {
+                return await this.fetchServerPage(ajax, mapping, requestData, params.draw, signal);
+            } catch (error) {
+                if (signal.aborted) return null;
+                if (attempt >= retryAttempts) throw error;
+                await this.waitForRetry(retryDelay * (attempt + 1), signal);
+            }
+        }
+        return null;
     }
 
     cancelServerRequest() {
@@ -1564,7 +1579,7 @@ class QMGrid {
             const rows = this.getNestedValue(result, mapping.data);
             if (!Array.isArray(rows)) throw new Error('Server response data is not an array');
             const total = mapping.totalRecords ? this.getNestedValue(result, mapping.totalRecords) : null;
-            return { data: rows, total: Number.isFinite(total) && total >= 0 ? total : rows.length };
+            return { data: rows, total: Number.isFinite(total) && total >= 0 ? total : null };
         } catch (error) {
             if (timedOut) throw new Error('Server request timed out');
             throw error;

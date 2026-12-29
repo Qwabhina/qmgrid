@@ -130,7 +130,7 @@ declare namespace Grid {
     pageSize?: number;
     /** Enable column sorting */
     sortable?: boolean;
-    /** Enable filtering */
+    /** @deprecated This option has no effect. Use searchable to control the search UI. */
     filterable?: boolean;
     /** Enable search functionality */
     searchable?: boolean;
@@ -146,7 +146,7 @@ declare namespace Grid {
     bordered?: boolean;
     /** Enable hover effects */
     hover?: boolean;
-    /** Show loading state */
+    /** @deprecated This option has no effect. Use showLoading() and hideLoading(). */
     loading?: boolean;
     /** Message when no data available */
     emptyMessage?: string;
