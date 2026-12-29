@@ -1,572 +1,527 @@
 /**
- * QMGrid CSS Styles
- * 
- * @fileoverview Complete styling for QMGrid data table component
+ * QMGrid styles
  * @author Qwabhina McFynn
  * @version 0.2.0
  * @license MIT
  */
 
-/* CSS Variables for Theme Customization */
 :root {
-    /* Light Theme Colors (Default) */
+    --qmgrid-font: Inter, "Segoe UI", system-ui, sans-serif;
+    --qmgrid-font-mono: "Cascadia Mono", Consolas, monospace;
+    --qmgrid-radius-control: 9px;
+    --qmgrid-radius-panel: 16px;
+    --qmgrid-radius-dialog: 22px;
+    --qmgrid-control-height: 38px;
+    --qmgrid-space-1: 4px;
+    --qmgrid-space-2: 8px;
+    --qmgrid-space-3: 12px;
+    --qmgrid-space-4: 16px;
+    --qmgrid-space-5: 24px;
+    --qmgrid-motion-fast: 140ms;
+    --qmgrid-motion-enter: 200ms;
+    --qmgrid-ease: cubic-bezier(.2, .7, .3, 1);
+
     --qmgrid-bg-primary: #fff;
-    --qmgrid-bg-secondary: #f8f9fa;
-    --qmgrid-bg-tertiary: #e9ecef;
-    --qmgrid-bg-hover: #e9ecef;
-    --qmgrid-bg-striped: #f8f9fa;
-    --qmgrid-bg-selected: #e3f2fd;
-    --qmgrid-bg-loading: rgba(255, 255, 255, 0.8);
+    --qmgrid-bg-secondary: #f7f8fc;
+    --qmgrid-bg-tertiary: #e9ecf5;
+    --qmgrid-bg-hover: #edf0fa;
+    --qmgrid-bg-striped: #fafbfe;
+    --qmgrid-bg-selected: #eeedfb;
+    --qmgrid-bg-loading: rgba(247, 248, 252, .92);
+    --qmgrid-backdrop: rgba(24, 28, 50, .57);
 
-    --qmgrid-text-primary: #333;
-    --qmgrid-text-secondary: #495057;
-    --qmgrid-text-muted: #6c757d;
-    --qmgrid-text-light: #e2e8f0;
+    --qmgrid-text-primary: #20253a;
+    --qmgrid-text-secondary: #424b65;
+    --qmgrid-text-muted: #5b657d;
+    --qmgrid-text-light: #e5e8f2;
+    --qmgrid-border-primary: #dfe3ee;
+    --qmgrid-border-secondary: #c3cade;
+    --qmgrid-border-focus: #5144c0;
 
-    --qmgrid-border-primary: #dee2e6;
-    --qmgrid-border-secondary: #ced4da;
-    --qmgrid-border-focus: #007bff;
-
-    --qmgrid-accent-primary: #007bff;
-    --qmgrid-accent-hover: #0056b3;
-    --qmgrid-accent-light: rgba(0, 123, 255, 0.25);
-
-    --qmgrid-shadow-light: rgba(0, 0, 0, 0.1);
-    --qmgrid-shadow-medium: rgba(0, 0, 0, 0.15);
-    --qmgrid-shadow-dark: rgba(0, 0, 0, 0.3);
+    --qmgrid-accent-primary: #5144c0;
+    --qmgrid-accent-hover: #40349f;
+    --qmgrid-accent-light: rgba(81, 68, 192, .16);
+    --qmgrid-on-accent: #fff;
+    --qmgrid-success: #176347;
+    --qmgrid-success-bg: #e8f7ef;
+    --qmgrid-warning: #815000;
+    --qmgrid-warning-bg: #fff3dc;
+    --qmgrid-error: #a02b4a;
+    --qmgrid-error-bg: #fceaf0;
+    --qmgrid-shadow-light: rgba(32, 37, 65, .07);
+    --qmgrid-shadow-medium: rgba(32, 37, 65, .14);
+    --qmgrid-shadow-dark: rgba(23, 24, 48, .30);
 }
 
-/* Dark Theme Colors */
 .qmgrid-dark {
-    --qmgrid-bg-primary: #2d3748;
-    --qmgrid-bg-secondary: #4a5568;
-    --qmgrid-bg-tertiary: #718096;
-    --qmgrid-bg-hover: #718096;
-    --qmgrid-bg-striped: #4a5568;
-    --qmgrid-bg-selected: #2c5282;
-    --qmgrid-bg-loading: rgba(45, 55, 72, 0.8);
-
-    --qmgrid-text-primary: #e2e8f0;
-    --qmgrid-text-secondary: #e2e8f0;
-    --qmgrid-text-muted: #a0aec0;
-    --qmgrid-text-light: #e2e8f0;
-
-    --qmgrid-border-primary: #718096;
-    --qmgrid-border-secondary: #718096;
-    --qmgrid-border-focus: #63b3ed;
-
-    --qmgrid-accent-primary: #63b3ed;
-    --qmgrid-accent-hover: #3182ce;
-    --qmgrid-accent-light: rgba(99, 179, 237, 0.25);
-
-    --qmgrid-shadow-light: rgba(0, 0, 0, 0.2);
-    --qmgrid-shadow-medium: rgba(0, 0, 0, 0.25);
-    --qmgrid-shadow-dark: rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+    --qmgrid-bg-primary: #1b2032;
+    --qmgrid-bg-secondary: #232940;
+    --qmgrid-bg-tertiary: #303853;
+    --qmgrid-bg-hover: #2c3451;
+    --qmgrid-bg-striped: #1e2438;
+    --qmgrid-bg-selected: #332d56;
+    --qmgrid-bg-loading: rgba(27, 32, 50, .92);
+    --qmgrid-backdrop: rgba(9, 11, 20, .65);
+    --qmgrid-text-primary: #f0f2fc;
+    --qmgrid-text-secondary: #d7dcf0;
+    --qmgrid-text-muted: #b5bed8;
+    --qmgrid-text-light: #f0f2fc;
+    --qmgrid-border-primary: #39435e;
+    --qmgrid-border-secondary: #596686;
+    --qmgrid-border-focus: #b6abff;
+    --qmgrid-accent-primary: #b5a8ff;
+    --qmgrid-accent-hover: #c8beff;
+    --qmgrid-accent-light: rgba(181, 168, 255, .22);
+    --qmgrid-on-accent: #221947;
+    --qmgrid-success: #8bdbb4;
+    --qmgrid-success-bg: #203c39;
+    --qmgrid-warning: #f2ca83;
+    --qmgrid-warning-bg: #453924;
+    --qmgrid-error: #ffadc3;
+    --qmgrid-error-bg: #4a2a3c;
+    --qmgrid-shadow-light: rgba(0, 0, 0, .20);
+    --qmgrid-shadow-medium: rgba(0, 0, 0, .32);
+    --qmgrid-shadow-dark: rgba(0, 0, 0, .52);
 }
+
 .qmgrid-container {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    font-size: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+    border: 1px solid var(--qmgrid-border-primary);
+    border-radius: var(--qmgrid-radius-panel);
+    background: var(--qmgrid-bg-primary);
     color: var(--qmgrid-text-primary);
-        background: var(--qmgrid-bg-primary);
-    border-radius: 8px;
-    box-shadow: 0 2px 8px var(--qmgrid-shadow-light);
+    box-shadow: 0 4px 16px var(--qmgrid-shadow-light);
+    font: 400 14px / 1.5 var(--qmgrid-font);
 }
 
-/* Header Controls */
-.qmgrid-header {
-    padding: 16px 20px;
+.qmgrid-container:not(.qmgrid-dark) { color-scheme: light; }
+
+/* Shared controls */
+:is(.qmgrid-field, .page-size-select, .search-input, .qmgrid-export-filename),
+:is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary) {
+    box-sizing: border-box;
+    min-height: var(--qmgrid-control-height);
+    padding: 7px var(--qmgrid-space-3);
+    border: 1px solid var(--qmgrid-border-secondary);
+    border-radius: var(--qmgrid-radius-control);
+    background: var(--qmgrid-bg-primary);
+    color: var(--qmgrid-text-primary);
+    font: inherit;
+    transition: background-color var(--qmgrid-motion-fast) var(--qmgrid-ease),
+        border-color var(--qmgrid-motion-fast) var(--qmgrid-ease),
+        color var(--qmgrid-motion-fast) var(--qmgrid-ease),
+        transform var(--qmgrid-motion-fast) var(--qmgrid-ease);
+}
+
+:is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--qmgrid-space-2);
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+:is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary):hover:not(:disabled) {
+    background-color: var(--qmgrid-bg-hover);
+    border-color: var(--qmgrid-border-focus);
+}
+
+:is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary):active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+:is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary):disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+:is(.qmgrid-button-primary, .export-btn, .qmgrid-dialog-primary, .page-btn[aria-current="page"]) {
+    border-color: var(--qmgrid-accent-primary);
+    background: var(--qmgrid-accent-primary);
+    color: var(--qmgrid-on-accent);
+}
+
+:is(.qmgrid-button-primary, .export-btn, .qmgrid-dialog-primary, .page-btn[aria-current="page"]):hover:not(:disabled) {
+    border-color: var(--qmgrid-accent-hover);
+    background: var(--qmgrid-accent-hover);
+    color: var(--qmgrid-on-accent);
+}
+
+.qmgrid-button-danger {
+    border-color: var(--qmgrid-error);
+    background: var(--qmgrid-error-bg);
+    color: var(--qmgrid-error);
+}
+
+.qmgrid-button-danger:hover:not(:disabled) {
+    border-color: var(--qmgrid-error);
+    background: var(--qmgrid-bg-primary);
+}
+
+:is(.qmgrid-container, .qmgrid-demo) :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--qmgrid-border-focus);
+    outline-offset: 2px;
+}
+
+:is(.qmgrid-container, .qmgrid-demo) :where(input[type="checkbox"], input[type="radio"]) {
+    inline-size: 17px;
+    block-size: 17px;
+    margin: 0;
+    accent-color: var(--qmgrid-accent-primary);
+    cursor: pointer;
+}
+
+:is(.qmgrid-container, .qmgrid-demo) :where(input[type="checkbox"], input[type="radio"]):disabled { cursor: default; }
+
+/* Grid */
+.qmgrid-header, .qmgrid-footer {
+    padding: var(--qmgrid-space-3) var(--qmgrid-space-4);
     background: var(--qmgrid-bg-secondary);
-    border-bottom: 1px solid var(--qmgrid-border-primary);
-    border-radius: 8px 8px 0 0;
 }
 
-.qmgrid-controls {
+.qmgrid-header {
+    border-bottom: 1px solid var(--qmgrid-border-primary);
+    border-radius: calc(var(--qmgrid-radius-panel) - 1px) calc(var(--qmgrid-radius-panel) - 1px) 0 0;
+}
+
+.qmgrid-controls, .qmgrid-footer, .qmgrid-pagination, .page-numbers {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--qmgrid-space-3);
 }
 
-.qmgrid-length label,
-.qmgrid-search label {
+.qmgrid-length label, .qmgrid-search label {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 500;
+    gap: var(--qmgrid-space-2);
     color: var(--qmgrid-text-secondary);
+    font-weight: 550;
 }
 
-.page-size-select,
-.search-input {
-    padding: 6px 12px;
-    border: 1px solid var(--qmgrid-border-secondary);
-    border-radius: 4px;
-    font-size: 14px;
-    background: var(--qmgrid-bg-primary);
-        color: var(--qmgrid-text-primary);
-    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-}
+.qmgrid-search { margin-inline-start: auto; }
+.search-input { min-width: min(200px, 100%); }
+.search-input::placeholder { color: var(--qmgrid-text-muted); opacity: 1; }
+.export-btn svg { flex: none; }
 
-.page-size-select:focus,
-.search-input:focus {
-    outline: none;
-    border-color: var(--qmgrid-border-focus);
-        box-shadow: 0 0 0 2px var(--qmgrid-accent-light);
-}
-
-.search-input {
-    min-width: 200px;
-}
-
-/* Table Wrapper */
 .qmgrid-wrapper {
     position: relative;
     overflow-x: auto;
+    scrollbar-color: var(--qmgrid-border-secondary) var(--qmgrid-bg-secondary);
 }
 
-/* Table Styles */
+.qmgrid-wrapper.is-loading { min-height: 96px; }
+
 .qmgrid-table {
     width: 100%;
-    border-collapse: collapse;
     margin: 0;
+    border-collapse: collapse;
     background: var(--qmgrid-bg-primary);
+    text-align: start;
+    transition: opacity var(--qmgrid-motion-fast) var(--qmgrid-ease);
 }
 
-.qmgrid-table.table-striped tbody tr:nth-child(even) {
-    background-color: var(--qmgrid-bg-striped);
+.qmgrid-table[aria-busy="true"] { opacity: .58; }
+.qmgrid-table.table-responsive { min-width: 100%; }
+.qmgrid-head { background: var(--qmgrid-bg-secondary); }
+
+.qmgrid-header-cell, .qmgrid-cell {
+    padding: 11px var(--qmgrid-space-4);
+    border-bottom: 1px solid var(--qmgrid-border-primary);
+    text-align: start;
+    vertical-align: middle;
 }
 
-.qmgrid-table.table-bordered {
-    border: 1px solid var(--qmgrid-border-primary);
-}
-
-.qmgrid-table.table-bordered th,
-.qmgrid-table.table-bordered td {
-    border: 1px solid var(--qmgrid-border-primary);
-}
-
-.qmgrid-table.table-hover tbody tr:hover {
-    background-color: var(--qmgrid-bg-hover);
-}
-
-.qmgrid-table.table-responsive {
-    min-width: 100%;
-}
-
-/* Header Styles */
-.qmgrid-head {
-    background: var(--qmgrid-bg-secondary);
-        border-bottom: 2px solid var(--qmgrid-border-primary);
-}
+.qmgrid-table.table-bordered :is(th, td) { border-inline-end: 1px solid var(--qmgrid-border-primary); }
+.qmgrid-table.table-bordered :is(th, td):last-child { border-inline-end: 0; }
+.qmgrid-row:last-child td { border-bottom: 0; }
 
 .qmgrid-header-cell {
-    padding: 12px 16px;
-    text-align: left;
-    font-weight: 600;
     color: var(--qmgrid-text-secondary);
+    font-size: .875rem;
+    font-weight: 700;
     white-space: nowrap;
-    position: relative;
-    user-select: none;
 }
 
-.qmgrid-header-cell.sortable {
-    padding: 0;
-    transition: background-color 0.15s ease;
-}
-
-.qmgrid-header-cell.sortable:hover {
-    background-color: var(--qmgrid-bg-hover);
-}
+.qmgrid-header-cell.sortable { padding: 0; }
 
 .qmgrid-sort-button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--qmgrid-space-3);
     width: 100%;
-    padding: 12px 16px;
+    min-height: var(--qmgrid-control-height);
+    padding: 10px var(--qmgrid-space-4);
     border: 0;
+    border-radius: 0;
     background: transparent;
-    font: inherit;
     color: inherit;
-    text-align: inherit;
+    font: inherit;
+    text-align: start;
     cursor: pointer;
+    transition: background-color var(--qmgrid-motion-fast) var(--qmgrid-ease),
+        color var(--qmgrid-motion-fast) var(--qmgrid-ease);
 }
 
-.sort-indicator {
-    font-size: 0.75em;
-}
+.qmgrid-container .qmgrid-sort-button:focus-visible { outline-offset: -2px; }
+.qmgrid-sort-button:hover { background: var(--qmgrid-bg-hover); }
+.sort-indicator { color: var(--qmgrid-text-muted); font-size: .8em; }
+.qmgrid-header-cell[aria-sort] { background: var(--qmgrid-bg-selected); }
+.qmgrid-header-cell[aria-sort] :is(.qmgrid-sort-button, .sort-indicator) { color: var(--qmgrid-accent-primary); }
 
-/* Body Styles */
-.qmgrid-body {
-    background: var(--qmgrid-bg-primary);
-}
+.qmgrid-row { transition: background-color var(--qmgrid-motion-fast) var(--qmgrid-ease); }
+.qmgrid-table:where(.table-striped) .qmgrid-row:where(:nth-child(even)) { background: var(--qmgrid-bg-striped); }
+.qmgrid-table:where(.table-hover) .qmgrid-row:where(:hover) { background: var(--qmgrid-bg-hover); }
+.qmgrid-table .qmgrid-row.selected { background: var(--qmgrid-bg-selected); }
+.qmgrid-row.selected > :first-child { box-shadow: inset 3px 0 var(--qmgrid-accent-primary); }
+.qmgrid-container:dir(rtl) .qmgrid-row.selected > :first-child { box-shadow: inset -3px 0 var(--qmgrid-accent-primary); }
 
-.qmgrid-row {
-    transition: background-color 0.15s ease;
-}
-
-.qmgrid-row.selected {
-    background-color: var(--qmgrid-bg-selected) !important;
-}
-
-.qmgrid-cell {
-    padding: 12px 16px;
-    text-align: left;
-    vertical-align: middle;
-    border-bottom: 1px solid var(--qmgrid-border-primary);
-        color: var(--qmgrid-text-primary);
-}
-
-/* Selection Styles */
 .select-column {
-    width: 40px;
+    min-width: 36px;
+    width: 44px;
+    padding: var(--qmgrid-space-2);
+    border-bottom: 1px solid var(--qmgrid-border-primary);
     text-align: center;
 }
 
-.row-select-checkbox,
-.select-all-checkbox {
-    cursor: pointer;
+.select-column :is(.row-select-checkbox, .select-all-checkbox) { vertical-align: middle; }
+.qmgrid-footer {
+    justify-content: space-between;
+    border-top: 1px solid var(--qmgrid-border-primary);
+    border-radius: 0 0 calc(var(--qmgrid-radius-panel) - 1px) calc(var(--qmgrid-radius-panel) - 1px);
 }
+.qmgrid-info { color: var(--qmgrid-text-muted); }
+.qmgrid-pagination, .page-numbers { gap: var(--qmgrid-space-1); }
+.page-btn { min-width: var(--qmgrid-control-height); padding-inline: var(--qmgrid-space-2); }
+.page-ellipsis { padding-inline: var(--qmgrid-space-1); color: var(--qmgrid-text-muted); }
 
-/* Loading and Empty States */
-.qmgrid-loading {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: var(--qmgrid-bg-loading);
+/* Grid feedback */
+.qmgrid-loading, .qmgrid-empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-direction: column;
-    gap: 12px;
-    z-index: 10;
+    gap: var(--qmgrid-space-3);
+    min-height: 96px;
+    padding: var(--qmgrid-space-4);
+    color: var(--qmgrid-text-secondary);
+    text-align: center;
+}
+
+.qmgrid-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    min-height: 0;
+    background: var(--qmgrid-bg-loading);
+    font-weight: 650;
+    animation: qmgrid-fade var(--qmgrid-motion-enter) var(--qmgrid-ease) both;
 }
 
 .loading-spinner {
-    width: 32px;
-    height: 32px;
-    border: 3px solid var(--qmgrid-bg-tertiary);
-        border-top: 3px solid var(--qmgrid-accent-primary);
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--qmgrid-border-secondary);
+    border-top-color: var(--qmgrid-accent-primary);
     border-radius: 50%;
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    animation: qmgrid-spin .8s linear infinite;
 }
 
 .qmgrid-empty {
-    padding: 40px 20px;
-    text-align: center;
-    color: var(--qmgrid-text-muted);
-    font-style: italic;
-}
-
-/* Footer Styles */
-.qmgrid-footer {
-    padding: 16px 20px;
-    background: var(--qmgrid-bg-secondary);
-        border-top: 1px solid var(--qmgrid-border-primary);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.qmgrid-info {
-    color: var(--qmgrid-text-muted);
-    font-size: 14px;
-}
-
-.qmgrid-pagination {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-/* Pagination Styles */
-.page-btn {
-    padding: 6px 12px;
-    border: 1px solid var(--qmgrid-border-primary);
-        background: var(--qmgrid-bg-primary);
-        color: var(--qmgrid-accent-primary);
-    text-decoration: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-    transition: all 0.15s ease;
-    min-width: 40px;
-    text-align: center;
-}
-
-.page-btn:hover:not(:disabled) {
-    background: var(--qmgrid-bg-hover);
-        border-color: var(--qmgrid-border-secondary);
-}
-
-.page-btn:disabled {
-    color: var(--qmgrid-text-muted);
-    cursor: not-allowed;
-    opacity: 0.5;
-}
-
-.page-btn.active {
-    background: var(--qmgrid-accent-primary);
-        color: var(--qmgrid-bg-primary);
-        border-color: var(--qmgrid-accent-primary);
-}
-
-.page-numbers {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.page-ellipsis {
-    padding: 6px 4px;
-    color: var(--qmgrid-text-muted);
-}
-
-/* Export Functionality */
-.qmgrid-export {
-    position: relative;
-}
-
-.export-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border: 1px solid var(--qmgrid-border-secondary);
-    border-radius: 4px;
+    flex-direction: column;
     background: var(--qmgrid-bg-primary);
-        color: var(--qmgrid-text-secondary);
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.15s ease-in-out;
+    animation: qmgrid-fade var(--qmgrid-motion-enter) var(--qmgrid-ease) both;
 }
 
-.export-btn:hover {
-    background: var(--qmgrid-bg-hover);
-        border-color: var(--qmgrid-border-secondary);
+.qmgrid-empty::before {
+    content: '';
+    width: 25px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-radius: 5px;
+    background: linear-gradient(currentColor, currentColor) center 5px / 100% 2px no-repeat;
+    color: var(--qmgrid-accent-primary);
+    opacity: .7;
 }
 
-.export-btn:focus {
-    outline: none;
-    border-color: var(--qmgrid-border-focus);
-        box-shadow: 0 0 0 2px var(--qmgrid-accent-light);
-}
+.qmgrid-container :is(.qmgrid-loading, .qmgrid-empty)[hidden] { display: none; }
 
-.export-btn svg {
-    width: 16px;
-    height: 16px;
-}
-
+/* Dialogs */
 .qmgrid-dialog {
-    --dialog-ink: #24243d;
-    --dialog-muted: #62647a;
-    --dialog-line: #dedfea;
-    --dialog-accent: #5551ae;
-    --dialog-tint: #f2f0fc;
-    --dialog-surface: #fff;
-    --dialog-gutter: clamp(16px, 4%, 30px);
+    --qmgrid-dialog-gutter: clamp(16px, 4vw, 28px);
     box-sizing: border-box;
-    width: min(760px, calc(100% - 32px));
+    width: min(740px, calc(100% - 32px));
     max-height: calc(100% - 32px);
     max-height: calc(100dvh - 32px);
     padding: 0;
-    border: 1px solid var(--dialog-line);
-    border-radius: 22px;
-    background: var(--dialog-surface);
-    color: var(--dialog-ink);
+    border: 1px solid var(--qmgrid-border-secondary);
+    border-radius: var(--qmgrid-radius-dialog);
+    background: var(--qmgrid-bg-primary);
+    color: var(--qmgrid-text-primary);
     font: inherit;
-    box-shadow: 0 26px 90px rgba(22, 20, 48, 0.28);
+    box-shadow: 0 24px 72px var(--qmgrid-shadow-dark);
     overflow: hidden;
-}
-
-.qmgrid-dark .qmgrid-dialog {
-    --dialog-ink: #f4f3ff;
-    --dialog-muted: #c6c7dc;
-    --dialog-line: #52556f;
-    --dialog-accent: #b8b3ff;
-    --dialog-tint: #353653;
-    --dialog-surface: #242538;
-    color-scheme: dark;
 }
 
 .qmgrid-dialog[open] {
     display: flex;
     flex-direction: column;
+    animation: qmgrid-dialog-enter var(--qmgrid-motion-enter) var(--qmgrid-ease) both;
 }
 
 .qmgrid-dialog::backdrop {
-    background: rgba(24, 24, 44, 0.59);
+    background: var(--qmgrid-backdrop);
+    animation: qmgrid-fade var(--qmgrid-motion-enter) var(--qmgrid-ease) both;
 }
 
-.qmgrid-dialog *, .qmgrid-dialog *::before, .qmgrid-dialog *::after {
-    box-sizing: border-box;
-}
+.qmgrid-dialog *, .qmgrid-dialog *::before, .qmgrid-dialog *::after { box-sizing: border-box; }
 
 .qmgrid-dialog-header {
     position: relative;
     flex: none;
-    padding: 25px var(--dialog-gutter) 22px;
-    border-bottom: 1px solid var(--dialog-line);
+    padding: 22px var(--qmgrid-dialog-gutter) 19px;
+    border-bottom: 1px solid var(--qmgrid-border-primary);
+    background: var(--qmgrid-bg-secondary);
 }
 
 .qmgrid-dialog-header h2 {
-    margin: 0 42px 0 0;
-    font-size: clamp(22px, 4vw, 29px);
+    margin: 0 44px 0 0;
+    font-size: clamp(22px, 4vw, 27px);
     font-weight: 750;
-    letter-spacing: -0.025em;
+    letter-spacing: -.025em;
     line-height: 1.2;
     overflow-wrap: anywhere;
 }
 
 .qmgrid-dialog-header p {
-    margin: 9px 36px 0 0;
-    color: var(--dialog-muted);
-    line-height: 1.45;
+    margin: var(--qmgrid-space-2) 40px 0 0;
+    color: var(--qmgrid-text-muted);
 }
 
-.qmgrid-dialog button, .qmgrid-dialog input {
-    font: inherit;
-}
-
-.qmgrid-dialog button {
-    cursor: pointer;
-}
-
-.qmgrid-dialog .qmgrid-dialog-close {
-    position: absolute;
-    inset: 18px var(--dialog-gutter) auto auto;
-    width: 38px;
-    height: 38px;
-    padding: 0;
+.qmgrid-dialog-close, .qmgrid-export-toggle-columns {
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--qmgrid-radius-control);
     background: transparent;
-    color: var(--dialog-muted);
-    font-size: 26px;
+    color: var(--qmgrid-accent-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--qmgrid-motion-fast) var(--qmgrid-ease);
+}
+
+.qmgrid-dialog-close {
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-end: var(--qmgrid-dialog-gutter);
+    width: var(--qmgrid-control-height);
+    height: var(--qmgrid-control-height);
+    padding: 0;
+    color: var(--qmgrid-text-secondary);
+    font-size: 24px;
     line-height: 1;
 }
 
-.qmgrid-dialog-close:hover, .qmgrid-dialog-secondary:hover {
-    background: var(--dialog-tint);
-}
+:is(.qmgrid-dialog-close, .qmgrid-export-toggle-columns):hover:not(:disabled) { background: var(--qmgrid-bg-hover); }
+.qmgrid-export-toggle-columns:disabled { opacity: .55; cursor: default; }
 
 .qmgrid-dialog-body {
     min-height: 0;
-    padding: 22px var(--dialog-gutter);
+    padding: var(--qmgrid-space-5) var(--qmgrid-dialog-gutter);
     overflow: auto;
     overscroll-behavior: contain;
+    scrollbar-color: var(--qmgrid-border-secondary) var(--qmgrid-bg-secondary);
 }
 
-.qmgrid-export-dialog .qmgrid-dialog-body {
-    display: grid;
-    gap: 22px;
-}
+.qmgrid-export-dialog .qmgrid-dialog-body { display: grid; gap: var(--qmgrid-space-5); }
 
 .qmgrid-dialog fieldset {
     position: relative;
     min-width: 0;
-    border: 0;
-    padding: 0;
     margin: 0;
+    padding: 0;
+    border: 0;
 }
 
 .qmgrid-dialog legend, .qmgrid-export-filename-label {
     display: block;
+    margin-bottom: var(--qmgrid-space-2);
     padding: 0;
-    margin-bottom: 10px;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 750;
 }
 
 .qmgrid-export-formats, .qmgrid-export-columns, .qmgrid-export-scopes {
     display: grid;
-    gap: 8px;
+    gap: var(--qmgrid-space-2);
 }
-
-.qmgrid-export-formats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.qmgrid-export-columns, .qmgrid-export-scopes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
+.qmgrid-export-formats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qmgrid-export-columns, .qmgrid-export-scopes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .qmgrid-dialog-option {
     display: flex;
     align-items: center;
+    gap: var(--qmgrid-space-2);
     min-width: 0;
-    gap: 9px;
-    padding: 10px 12px;
-    border: 1px solid var(--dialog-line);
-    border-radius: 10px;
-    background: var(--dialog-surface);
+    min-height: var(--qmgrid-control-height);
+    padding: var(--qmgrid-space-2) var(--qmgrid-space-3);
+    border: 1px solid var(--qmgrid-border-secondary);
+    border-radius: var(--qmgrid-radius-control);
+    background: var(--qmgrid-bg-primary);
     cursor: pointer;
     overflow-wrap: anywhere;
+    transition: background-color var(--qmgrid-motion-fast) var(--qmgrid-ease),
+        border-color var(--qmgrid-motion-fast) var(--qmgrid-ease);
 }
 
-.qmgrid-dialog-option[hidden] {
-    display: none;
-}
-
+.qmgrid-dialog-option[hidden] { display: none; }
+.qmgrid-dialog-option:hover { background: var(--qmgrid-bg-hover); }
 .qmgrid-dialog-option:has(input:checked) {
-    border-color: var(--dialog-accent);
-    background: var(--dialog-tint);
+    border-color: var(--qmgrid-accent-primary);
+    background: var(--qmgrid-bg-selected);
 }
-
-.qmgrid-dialog-option input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--dialog-accent);
-}
+.qmgrid-dialog-option input { flex: none; }
 
 .qmgrid-format-option {
     position: relative;
     flex-direction: column;
     justify-content: center;
-    gap: 5px;
-    min-height: 104px;
-    padding: 14px 8px 11px;
+    gap: var(--qmgrid-space-1);
+    min-height: 96px;
+    padding: var(--qmgrid-space-3) var(--qmgrid-space-2);
     text-align: center;
 }
-
-.qmgrid-format-option input {
-    position: absolute;
-    inset: 8px 8px auto auto;
-}
+.qmgrid-format-option input { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
 
 .qmgrid-format-icon {
     position: relative;
     width: 20px;
-    height: 25px;
-    margin-bottom: 3px;
+    height: 24px;
+    margin-bottom: var(--qmgrid-space-1);
     border: 2px solid currentColor;
     border-radius: 3px 7px 3px 3px;
+    color: var(--qmgrid-text-secondary);
 }
 
 .qmgrid-format-icon::after {
     position: absolute;
-    inset: 9px 3px auto;
+    inset: 8px 3px auto;
     height: 6px;
     border-block: 1px solid currentColor;
     content: '';
 }
 
+.qmgrid-format-icon-excel::after {
+    background: linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+}
+
 .qmgrid-format-icon-print {
+    width: 26px;
     height: 17px;
-    width: 27px;
     margin-block: 5px 6px;
     border-radius: 4px;
 }
@@ -576,330 +531,142 @@
     height: auto;
     border: 2px solid currentColor;
     border-radius: 2px;
-    background: var(--dialog-surface);
+    background: var(--qmgrid-bg-primary);
 }
 
-.qmgrid-dialog-option small {
-    display: block;
-    color: var(--dialog-muted);
-    font-size: 12px;
-    line-height: 1.4;
-}
+.qmgrid-format-option:has(input:checked) .qmgrid-format-icon { color: var(--qmgrid-accent-primary); }
+.qmgrid-dialog-option small { display: block; color: var(--qmgrid-text-muted); font-size: 12px; }
+.qmgrid-scope-option { min-height: 52px; }
 
-.qmgrid-scope-option {
-    min-height: 57px;
-}
-
-.qmgrid-export-column-section legend {
-    max-width: calc(100% - 120px);
-}
-
-.qmgrid-dialog .qmgrid-export-toggle-columns {
+.qmgrid-export-column-section legend { max-width: calc(100% - 120px); }
+.qmgrid-export-toggle-columns {
     position: absolute;
-    inset: -32px 0 auto auto;
-    border: 0;
-    padding: 2px;
-    background: transparent;
-    color: var(--dialog-accent);
+    inset-block-start: -32px;
+    inset-inline-end: 0;
+    padding: 3px 6px;
     font-weight: 650;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-.qmgrid-export-filename-row {
+.qmgrid-export-filename-row, .qmgrid-dialog-footer {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--qmgrid-space-2);
 }
 
-.qmgrid-export-filename {
-    flex: 1;
-    min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--dialog-line);
-    border-radius: 9px;
-    background: var(--dialog-surface);
-    color: var(--dialog-ink);
-}
-
-.qmgrid-export-extension:empty {
-    display: none;
-}
+.qmgrid-export-filename { flex: 1; min-width: 0; }
+.qmgrid-export-extension, .qmgrid-export-summary { color: var(--qmgrid-text-muted); }
+.qmgrid-export-extension:empty { display: none; }
 
 .qmgrid-dialog-footer {
-    display: flex;
     flex: none;
-    align-items: center;
     justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 9px;
-    padding: 17px var(--dialog-gutter);
-    border-top: 1px solid var(--dialog-line);
-    background: var(--dialog-tint);
+    padding: var(--qmgrid-space-4) var(--qmgrid-dialog-gutter);
+    border-top: 1px solid var(--qmgrid-border-primary);
+    background: var(--qmgrid-bg-secondary);
 }
 
-.qmgrid-export-summary {
-    margin-inline-end: auto;
-    color: var(--dialog-muted);
-}
-
-.qmgrid-dialog .qmgrid-dialog-primary, .qmgrid-dialog .qmgrid-dialog-secondary {
-    min-height: 42px;
-    padding: 8px 16px;
-    border: 1px solid transparent;
-    border-radius: 9px;
-    font-weight: 750;
-}
-
-.qmgrid-dialog-primary {
-    background: #e5aa30;
-    color: #251b09;
-}
-
-.qmgrid-dialog-primary:hover {
-    background: #efba4a;
-}
-
-.qmgrid-dialog-secondary {
-    border-color: var(--dialog-line);
-    background: var(--dialog-surface);
-    color: var(--dialog-ink);
-}
-
-.qmgrid-dialog button:disabled {
-    cursor: default;
-    opacity: 0.55;
-}
-
-.qmgrid-dialog :focus-visible {
-    outline: 2px solid var(--dialog-accent);
-    outline-offset: 2px;
-}
-
+.qmgrid-export-summary { margin-inline-end: auto; }
 .qmgrid-message-dialog {
+    --notice-color: var(--qmgrid-accent-primary);
+    --notice-bg: var(--qmgrid-bg-selected);
+    --notice-icon: 'i';
     width: min(460px, calc(100% - 32px));
 }
-
+.qmgrid-message-dialog[data-type="error"] {
+    --notice-color: var(--qmgrid-error);
+    --notice-bg: var(--qmgrid-error-bg);
+    --notice-icon: '!';
+}
+.qmgrid-message-dialog[data-type="warning"] {
+    --notice-color: var(--qmgrid-warning);
+    --notice-bg: var(--qmgrid-warning-bg);
+    --notice-icon: '!';
+}
+.qmgrid-message-dialog[data-type="success"] {
+    --notice-color: var(--qmgrid-success);
+    --notice-bg: var(--qmgrid-success-bg);
+    --notice-icon: '✓';
+}
 .qmgrid-message-dialog .qmgrid-dialog-header {
-    border-inline-start: 5px solid var(--dialog-accent);
+    display: flex;
+    align-items: center;
+    gap: var(--qmgrid-space-3);
+    border-inline-start: 4px solid var(--notice-color);
+}
+.qmgrid-message-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid currentColor;
+    border-radius: var(--qmgrid-radius-control);
+    background: var(--notice-bg);
+    color: var(--notice-color);
+    font-weight: 750;
+}
+.qmgrid-message-icon::before { content: var(--notice-icon); }
+.qmgrid-message-dialog .qmgrid-dialog-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@keyframes qmgrid-spin { to { transform: rotate(360deg); } }
+@keyframes qmgrid-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qmgrid-dialog-enter {
+    from { opacity: 0; transform: translateY(8px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.qmgrid-message-dialog[data-type="error"] .qmgrid-dialog-header {
-    border-inline-start-color: #c85167;
-}
-
-.qmgrid-message-dialog[data-type="warning"] .qmgrid-dialog-header {
-    border-inline-start-color: #d5a02f;
-}
-
-.qmgrid-message-dialog[data-type="success"] .qmgrid-dialog-header {
-    border-inline-start-color: #3a9271;
-}
-
-.qmgrid-message-dialog .qmgrid-dialog-body {
-    line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-@media (max-width: 560px) {
-    .qmgrid-export-formats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .qmgrid-export-scopes, .qmgrid-export-columns {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .qmgrid-export-summary {
-        flex-basis: 100%;
-    }
-}
-
-/* Theme Usage Instructions */
-/*
- * Light Theme (Default): No additional class needed
- * Dark Theme: Add 'qmgrid-dark' class to the .qmgrid-container element
- * 
- * Example JavaScript usage:
- * const container = document.querySelector('.qmgrid-container');
- * 
- * // Enable dark theme
- * container.classList.add('qmgrid-dark');
- * 
- * // Disable dark theme (back to light)
- * container.classList.remove('qmgrid-dark');
- * 
- * // Toggle theme
- * container.classList.toggle('qmgrid-dark');
- */
-
-/* High Contrast Mode Support */
-@media (prefers-contrast: high) {
-    .qmgrid-container {
-        border: 2px solid #000;
-    }
-    
-    .qmgrid-head th {
-        border: 1px solid #000;
-        background: var(--qmgrid-bg-primary);
-            color: var(--qmgrid-text-primary);
-    }
-    
-    .qmgrid-table td {
-        border: 1px solid #000;
-    }
-    
-    .qmgrid-table.table-hover tbody tr:hover {
-        background-color: #000;
-        color: #fff;
-    }
-    
-    .page-size-select:focus,
-    .search-input:focus {
-        outline: 3px solid #000;
-        border-color: #000;
-    }
-    
-    .qmgrid-sort-button:focus {
-        outline: 3px solid #000;
-    }
-    
-    .export-btn {
-        border: 2px solid #000;
-        background: var(--qmgrid-bg-primary);
-            color: var(--qmgrid-text-primary);
-    }
-    
-    .export-btn:focus {
-        outline: 3px solid #000;
-        border-color: #000;
-    }
-    
-}
-
-/* Reduced Motion Support */
-@media (prefers-reduced-motion: reduce) {
-    .qmgrid-header-cell.sortable,
-    .page-size-select,
-    .search-input,
-    .page-btn {
-        transition: none;
-    }
-    
-    .loading-spinner {
-        animation: none;
-    }
-}
-
-/* Focus Visible Support */
-.qmgrid-sort-button:focus-visible,
-.export-btn:focus-visible {
-    outline: 2px solid var(--qmgrid-border-focus);
-    outline-offset: -2px;
-}
-
-.page-btn:focus-visible {
-    outline: 2px solid var(--qmgrid-border-focus);
-    outline-offset: 2px;
-}
-
-/* Screen Reader Only Content */
 .sr-only {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     margin: -1px;
+    padding: 0;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    .qmgrid-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    
-    .qmgrid-export {
-        order: -1;
-        margin-bottom: 10px;
-    }
-    
-    .export-btn {
-        width: 100%;
-        justify-content: center;
-    }
-    
-    .qmgrid-footer {
-        flex-direction: column;
-        text-align: center;
-    }
-    
-    .qmgrid-pagination {
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-    
-    .search-input {
-        min-width: auto;
-        width: 100%;
+@media (max-width: 640px) {
+    .qmgrid-search { order: 2; flex-basis: 100%; margin: 0; }
+    .qmgrid-search .search-input { flex: 1; min-width: 0; }
+    .qmgrid-export { margin-inline-start: auto; }
+    .qmgrid-footer { gap: var(--qmgrid-space-2); }
+    .qmgrid-export-formats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qmgrid-export-scopes, .qmgrid-export-columns { grid-template-columns: minmax(0, 1fr); }
+    .qmgrid-export-summary { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --qmgrid-motion-fast: 0ms; --qmgrid-motion-enter: 0ms; }
+    .loading-spinner { animation: none; }
+    :is(.qmgrid-button, .export-btn, .page-btn, .qmgrid-dialog-primary, .qmgrid-dialog-secondary):active:not(:disabled) {
+        transform: none;
     }
 }
 
-@media (max-width: 480px) {
-    .qmgrid-container {
-        border-radius: 0;
-        margin: 0 -10px;
+@media (forced-colors: active) {
+    .qmgrid-dialog-option:has(input:checked), .page-btn[aria-current="page"] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
     }
-    
-    .qmgrid-header,
-    .qmgrid-footer {
-        padding: 12px 16px;
-    }
-    
-    .qmgrid-header-cell,
-    .qmgrid-cell,
-    .qmgrid-sort-button {
-        padding: 8px 12px;
-    }
-    
-    .page-btn {
-        padding: 4px 8px;
-        min-width: 32px;
-        font-size: 12px;
-    }
+    .qmgrid-row.selected > :first-child { border-inline-start: 3px solid Highlight; }
+    .qmgrid-header-cell[aria-sort] { border-bottom: 2px solid Highlight; }
 }
 
-/* Print Styles */
+@media (prefers-contrast: more) {
+    :root, .qmgrid-dark {
+        --qmgrid-border-secondary: var(--qmgrid-text-muted);
+    }
+    .qmgrid-dialog-option:has(input:checked) { outline: 1px solid var(--qmgrid-border-focus); }
+}
+
 @media print {
-    .qmgrid-header,
-    .qmgrid-footer,
-    .qmgrid-export {
-        display: none !important;
-    }
-    
-    .qmgrid-wrapper {
-        overflow: visible !important;
-    }
-    
-    .qmgrid-table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-    }
-    
-    .qmgrid-table th,
-    .qmgrid-table td {
-        border: 1px solid #000 !important;
-        padding: 4px !important;
-        font-size: 10px !important;
-    }
-    
-    .qmgrid-table th {
-        background: #f0f0f0 !important;
-        font-weight: bold !important;
-    }
+    .qmgrid-header, .qmgrid-footer, .qmgrid-loading, .qmgrid-dialog { display: none !important; }
+    .qmgrid-container { box-shadow: none; }
+    .qmgrid-wrapper { overflow: visible; }
+    .qmgrid-row { break-inside: avoid; }
 }

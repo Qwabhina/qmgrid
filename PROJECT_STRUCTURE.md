@@ -8,6 +8,7 @@
 qmgrid/
 ├── qmgrid.js             # Browser library and CommonJS entry
 ├── qmgrid.css            # Responsive styles and themes
+├── demo.css              # Shared demo layout and examples
 ├── qmgrid.d.ts           # TypeScript declarations
 ├── index.html            # Interactive demo
 ├── export-demo.html      # Export demo

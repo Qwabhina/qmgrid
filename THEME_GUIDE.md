@@ -43,69 +43,22 @@ grid.toggleTheme();
 const currentTheme = grid.getTheme(); // Returns 'light' or 'dark'
 ```
 
-## CSS Variables
+## Shared design tokens
 
-All colors are now defined as CSS variables, making customization easy:
+Tables, dialogs, and the demo pages use the same CSS variables. Set the variables
+on a grid or a wrapper containing it. The dialog will inherit them from the grid.
 
-### Light Theme Variables (Default)
-```css
-:root {
-    --qmgrid-bg-primary: #fff;
-    --qmgrid-bg-secondary: #f8f9fa;
-    --qmgrid-bg-tertiary: #e9ecef;
-    --qmgrid-bg-hover: #e9ecef;
-    --qmgrid-bg-striped: #f8f9fa;
-    --qmgrid-bg-selected: #e3f2fd;
-    --qmgrid-bg-loading: rgba(255, 255, 255, 0.8);
-    
-    --qmgrid-text-primary: #333;
-    --qmgrid-text-secondary: #495057;
-    --qmgrid-text-muted: #6c757d;
-    --qmgrid-text-light: #e2e8f0;
-    
-    --qmgrid-border-primary: #dee2e6;
-    --qmgrid-border-secondary: #ced4da;
-    --qmgrid-border-focus: #007bff;
-    
-    --qmgrid-accent-primary: #007bff;
-    --qmgrid-accent-hover: #0056b3;
-    --qmgrid-accent-light: rgba(0, 123, 255, 0.25);
-    
-    --qmgrid-shadow-light: rgba(0, 0, 0, 0.1);
-    --qmgrid-shadow-medium: rgba(0, 0, 0, 0.15);
-    --qmgrid-shadow-dark: rgba(0, 0, 0, 0.3);
-}
-```
+| Area | Variables |
+| --- | --- |
+| Typography | --qmgrid-font, --qmgrid-font-mono, --qmgrid-text-primary, --qmgrid-text-secondary, --qmgrid-text-muted |
+| Surfaces and borders | --qmgrid-bg-primary, --qmgrid-bg-secondary, --qmgrid-bg-hover, --qmgrid-bg-striped, --qmgrid-bg-selected, --qmgrid-border-primary, --qmgrid-border-secondary |
+| Interactive controls | --qmgrid-accent-primary, --qmgrid-accent-hover, --qmgrid-on-accent, --qmgrid-border-focus |
+| Status | --qmgrid-success, --qmgrid-warning, --qmgrid-error, and their corresponding -bg variables |
+| Shape and spacing | --qmgrid-radius-control, --qmgrid-radius-panel, --qmgrid-radius-dialog, --qmgrid-control-height, --qmgrid-space-1 through --qmgrid-space-5 |
+| Motion | --qmgrid-motion-fast, --qmgrid-motion-enter, --qmgrid-ease |
 
-### Dark Theme Variables
-```css
-.qmgrid-dark {
-    --qmgrid-bg-primary: #2d3748;
-    --qmgrid-bg-secondary: #4a5568;
-    --qmgrid-bg-tertiary: #718096;
-    --qmgrid-bg-hover: #718096;
-    --qmgrid-bg-striped: #4a5568;
-    --qmgrid-bg-selected: #2c5282;
-    --qmgrid-bg-loading: rgba(45, 55, 72, 0.8);
-    
-    --qmgrid-text-primary: #e2e8f0;
-    --qmgrid-text-secondary: #e2e8f0;
-    --qmgrid-text-muted: #a0aec0;
-    --qmgrid-text-light: #e2e8f0;
-    
-    --qmgrid-border-primary: #718096;
-    --qmgrid-border-secondary: #718096;
-    --qmgrid-border-focus: #63b3ed;
-    
-    --qmgrid-accent-primary: #63b3ed;
-    --qmgrid-accent-hover: #3182ce;
-    --qmgrid-accent-light: rgba(99, 179, 237, 0.25);
-    
-    --qmgrid-shadow-light: rgba(0, 0, 0, 0.2);
-    --qmgrid-shadow-medium: rgba(0, 0, 0, 0.25);
-    --qmgrid-shadow-dark: rgba(0, 0, 0, 0.4);
-}
-```
+The default values and the dark-mode overrides live in [qmgrid.css](qmgrid.css).
+The stylesheet removes motion when the user requests reduced motion.
 
 ## Custom Themes
 

@@ -314,6 +314,40 @@ test('Notices use text content, can be reused, and are removed on destroy', () =
     }
 });
 
+test('Dark-theme controls share the same accent, and selection overrides striping', () => {
+    const table = grid({
+        theme: 'dark', selectable: true, multiSelect: true, striped: true,
+        data: [{ name: 'Ada' }, { name: 'Bea' }]
+    });
+    try {
+        table.selectRow(1, true).openExportDialog();
+        const selected = table.container.querySelector('.qmgrid-row.selected');
+        const ordinary = table.container.querySelector('.qmgrid-row:not(.selected)');
+        const trigger = table.container.querySelector('.export-btn');
+        const primary = table.container.querySelector('.qmgrid-export-dialog .qmgrid-dialog-primary');
+        equal(getComputedStyle(primary).backgroundColor, getComputedStyle(trigger).backgroundColor);
+        equal(getComputedStyle(selected).backgroundColor !== getComputedStyle(ordinary).backgroundColor, true);
+        equal(getComputedStyle(selected.firstElementChild).boxShadow !== 'none', true);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('Empty and loading cues follow grid state', () => {
+    const table = grid();
+    try {
+        const empty = table.container.querySelector('.qmgrid-empty');
+        const loading = table.container.querySelector('.qmgrid-loading');
+        equal([empty.hidden, loading.hidden], [false, true]);
+        table.showLoading();
+        equal([loading.hidden, table.container.querySelector('table').getAttribute('aria-busy')], [false, 'true']);
+        table.hideLoading().setData([{ name: 'Ada' }]);
+        equal([empty.hidden, loading.hidden], [true, true]);
+    } finally {
+        table.destroy();
+    }
+});
+
 test('CSV spreadsheet mode protects text while raw mode preserves exact fields', () => {
     const table = grid({
         data: [{ name: '+ notes', amount: -5 }, { name: 'two; "lines"\rnext', amount: 0 }],

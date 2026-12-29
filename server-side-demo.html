@@ -5,177 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QMGrid - Server-Side Processing Demo</title>
     <link rel="stylesheet" href="qmgrid.css">
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: #f5f5f5;
-        }
-        
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-        
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-        }
-        
-        .demo-section {
-            background: white;
-            margin-bottom: 30px;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .demo-header {
-            background: #007bff;
-            color: white;
-            padding: 15px 20px;
-            font-weight: 600;
-        }
-        
-        .demo-content {
-            padding: 20px;
-        }
-        
-        .controls {
-            margin-bottom: 20px;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.15s ease;
-        }
-        
-        .btn-primary { background: #007bff; color: white; }
-        .btn-primary:hover { background: #0056b3; }
-        .btn-success { background: #28a745; color: white; }
-        .btn-success:hover { background: #1e7e34; }
-        .btn-info { background: #17a2b8; color: white; }
-        .btn-info:hover { background: #138496; }
-        .btn-warning { background: #ffc107; color: #212529; }
-        .btn-warning:hover { background: #e0a800; }
-        .btn-secondary { background: #6c757d; color: white; }
-        .btn-secondary:hover { background: #545b62; }
-        
-        .config-panel {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-        }
-        
-        .config-group {
-            margin-bottom: 15px;
-        }
-        
-        .config-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-        
-        .config-group input,
-        .config-group select {
-            width: 100%;
-            max-width: 300px;
-            padding: 6px 12px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        
-        .status-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        
-        .status-connected {
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .status-loading {
-            background: #fff3cd;
-            color: #856404;
-        }
-        
-        .status-error {
-            background: #f8d7da;
-            color: #721c24;
-        }
-        
-        .event-log {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 4px;
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #dee2e6;
-        }
-        
-        .log-entry {
-            margin-bottom: 5px;
-            padding: 2px 0;
-        }
-        
-        .log-timestamp {
-            color: #6c757d;
-            font-weight: bold;
-        }
-        
-        .log-event {
-            color: #007bff;
-            font-weight: bold;
-        }
-        
-        .log-error {
-            color: #dc3545;
-        }
-        
-        .log-success {
-            color: #28a745;
-        }
-    </style>
+    <link rel="stylesheet" href="demo.css">
 </head>
-<body>
-    <div class="container">
-        <h1>QMGrid - Server-Side Processing Demo</h1>
+<body class="qmgrid-demo">
+    <main class="demo-shell">
+        <nav class="demo-nav" aria-label="Demos">
+            <a class="demo-brand" href="index.html">QMGrid</a>
+            <a href="index.html">Tables</a>
+            <a href="export-demo.html">Export</a>
+            <a href="server-side-demo.html" aria-current="page">Server-side</a>
+            <a href="theme-demo.html">Themes</a>
+        </nav>
+        <header class="demo-hero">
+            <h1>Server-side data</h1>
+            <p>Configure requests and inspect loading, results, and errors.</p>
+        </header>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Server Configuration & Status
-            </div>
+            <h2 class="demo-header">Connection settings</h2>
             <div class="demo-content">
                 <div class="config-panel">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="config-fields">
                         <div class="config-group">
                             <label for="serverUrl">Server URL:</label>
-                            <input type="text" id="serverUrl" value="/api/users" placeholder="Enter API endpoint">
+                            <input type="text" class="qmgrid-field" id="serverUrl" value="/api/users" placeholder="Enter API endpoint">
                         </div>
                         <div class="config-group">
                             <label for="requestMethod">HTTP Method:</label>
-                            <select id="requestMethod">
+                            <select class="qmgrid-field" id="requestMethod">
                                 <option value="GET">GET</option>
                                 <option value="POST" selected>POST</option>
                                 <option value="PUT">PUT</option>
@@ -183,7 +40,7 @@
                         </div>
                         <div class="config-group">
                             <label for="pageSize">Page Size:</label>
-                            <select id="pageSize">
+                            <select class="qmgrid-field" id="pageSize">
                                 <option value="5">5</option>
                                 <option value="10" selected>10</option>
                                 <option value="25">25</option>
@@ -192,37 +49,32 @@
                         </div>
                         <div class="config-group">
                             <label for="timeout">Timeout (ms):</label>
-                            <input type="number" id="timeout" value="10000" min="1000" max="60000">
+                            <input type="number" class="qmgrid-field" id="timeout" value="10000" min="1000" max="60000">
                         </div>
                     </div>
                 </div>
                 
                 <div class="controls">
-                    <button class="btn btn-primary" onclick="initializeTable()">Initialize Table</button>
-                    <button class="btn btn-success" onclick="refreshData()">Refresh Data</button>
-                    <button class="btn btn-info" onclick="simulateSlowResponse()">Simulate Slow Response</button>
-                    <button class="btn btn-warning" onclick="simulateError()">Simulate Error</button>
-                    <button class="btn btn-secondary" onclick="clearLog()">Clear Log</button>
-                    <div class="status-indicator" id="connectionStatus">
-                        <span>●</span> Not Connected
+                    <button class="qmgrid-button qmgrid-button-primary" onclick="initializeTable()">Initialize Table</button>
+                    <button class="qmgrid-button" onclick="refreshData()">Refresh Data</button>
+                    <button class="qmgrid-button" onclick="simulateSlowResponse()">Simulate Slow Response</button>
+                    <button class="qmgrid-button" onclick="simulateError()">Simulate Error</button>
+                    <button class="qmgrid-button" onclick="clearLog()">Clear Log</button>
+                    <div class="status-indicator" id="connectionStatus" role="status">Not connected
                     </div>
                 </div>
             </div>
         </div>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Server-Side Data Table
-            </div>
+            <h2 class="demo-header">Server records</h2>
             <div class="demo-content">
                 <div id="server-table"></div>
             </div>
         </div>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Mock Server Responses & Event Log
-            </div>
+            <h2 class="demo-header">Request log</h2>
             <div class="demo-content">
                 <div class="event-log" id="eventLog">
                     <div class="log-entry">
@@ -234,12 +86,10 @@
         </div>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Server Response Format Examples
-            </div>
+            <h2 class="demo-header">Request and response examples</h2>
             <div class="demo-content">
                 <h4>Expected Server Response Format:</h4>
-                <pre style="background: #f8f9fa; padding: 15px; border-radius: 4px; overflow-x: auto;"><code>{
+                <pre class="demo-code"><code>{
   "data": [
     {
       "id": 1,
@@ -260,7 +110,7 @@
 }</code></pre>
 
                 <h4>Request Parameters Sent to Server:</h4>
-                <pre style="background: #f8f9fa; padding: 15px; border-radius: 4px; overflow-x: auto;"><code>{
+                <pre class="demo-code"><code>{
   "page": 1,
   "pageSize": 10,
   "search": "john",
@@ -273,7 +123,7 @@
                 <p>This demo uses the real <a href="https://dummyjson.com/users" target="_blank">DummyJSON Users API</a> to demonstrate server-side processing with actual HTTP requests. The API provides 208 real user records with pagination and search capabilities.</p>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="qmgrid.js"></script>
     <script>
@@ -443,11 +293,11 @@
                             key: 'status', 
                             title: 'Status',
                             render: (value) => {
-                                const colors = { active: '#28a745', inactive: '#dc3545', pending: '#ffc107' };
                                 const badge = document.createElement('span');
-                                badge.style.color = colors[value] || '#6c757d';
-                                badge.style.fontWeight = 'bold';
-                                badge.textContent = String(value).toUpperCase();
+                                const status = String(value).toLowerCase();
+                                badge.className = 'status-badge';
+                                if (['active', 'inactive', 'pending'].includes(status)) badge.classList.add('status-' + status);
+                                badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
                                 return badge;
                             }
                         },
@@ -599,10 +449,7 @@
         function updateStatus(type, message) {
             const statusEl = document.getElementById('connectionStatus');
             statusEl.className = `status-indicator status-${type}`;
-            const dot = document.createElement('span');
-            dot.textContent = '●';
-            statusEl.textContent = '';
-            statusEl.append(dot, ` ${message}`);
+            statusEl.textContent = message;
         }
 
         function logEvent(type, message) {

@@ -5,103 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QMGrid Theme Demo</title>
     <link rel="stylesheet" href="qmgrid.css">
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: #f5f5f5;
-            transition: background-color 0.3s ease;
-        }
-        
-        body.dark-mode {
-            background: #1a202c;
-            color: #e2e8f0;
-        }
-        
-        .demo-container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        
-        .demo-header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        
-        .theme-controls {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        
-        .theme-btn {
-            padding: 8px 16px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            background: white;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .theme-btn:hover {
-            background: #f0f0f0;
-        }
-        
-        .theme-btn.active {
-            background: #007bff;
-            color: white;
-            border-color: #007bff;
-        }
-        
-        body.dark-mode .theme-btn {
-            background: #4a5568;
-            color: #e2e8f0;
-            border-color: #718096;
-        }
-        
-        body.dark-mode .theme-btn:hover {
-            background: #718096;
-        }
-        
-        .info-box {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        body.dark-mode .info-box {
-            background: #2d3748;
-            color: #e2e8f0;
-        }
-        
-        code {
-            background: #f8f9fa;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: 'Monaco', 'Consolas', monospace;
-        }
-        
-        body.dark-mode code {
-            background: #4a5568;
-            color: #e2e8f0;
-        }
-    </style>
+    <link rel="stylesheet" href="demo.css">
 </head>
-<body>
-    <div class="demo-container">
-        <div class="demo-header">
-            <h1>QMGrid Theme Demo</h1>
-            <p>Demonstrating light and dark theme support with CSS variables</p>
-        </div>
+<body class="qmgrid-demo">
+    <main class="demo-shell">
+        <nav class="demo-nav" aria-label="Demos">
+            <a class="demo-brand" href="index.html">QMGrid</a>
+            <a href="index.html">Tables</a>
+            <a href="export-demo.html">Export</a>
+            <a href="server-side-demo.html">Server-side</a>
+            <a href="theme-demo.html" aria-current="page">Themes</a>
+        </nav>
+        <header class="demo-hero">
+            <h1>Themes</h1>
+            <p>Switch the page, grid, and dialogs together between light and dark.</p>
+        </header>
         
         <div class="theme-controls">
-            <button class="theme-btn active" data-theme="light">Light Theme</button>
-            <button class="theme-btn" data-theme="dark">Dark Theme</button>
-            <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+            <button class="qmgrid-button theme-btn" data-theme="light" aria-pressed="true">Light Theme</button>
+            <button class="qmgrid-button theme-btn" data-theme="dark" aria-pressed="false">Dark Theme</button>
+            <button class="qmgrid-button" onclick="toggleTheme()">Toggle Theme</button>
         </div>
         
         <div class="info-box">
@@ -116,7 +39,7 @@
         </div>
         
         <div id="demo-table"></div>
-    </div>
+    </main>
 
     <script src="qmgrid.js"></script>
     <script>
@@ -170,12 +93,12 @@
 
         function updateThemeButtons(activeTheme) {
             document.querySelectorAll('.theme-btn[data-theme]').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.theme === activeTheme);
+                btn.setAttribute('aria-pressed', String(btn.dataset.theme === activeTheme));
             });
         }
 
         function updateBodyTheme(theme) {
-            document.body.classList.toggle('dark-mode', theme === 'dark');
+            document.body.classList.toggle('qmgrid-dark', theme === 'dark');
         }
     </script>
 </body>

@@ -8,11 +8,16 @@
   "files": [
     "qmgrid.js",
     "qmgrid.css",
+    "demo.css",
     "qmgrid.d.ts",
     "README.md",
     "EXPORT_FEATURES.md",
+    "THEME_GUIDE.md",
     "IMPROVEMENTS.md",
-    "server-side-demo.html"
+    "index.html",
+    "server-side-demo.html",
+    "export-demo.html",
+    "theme-demo.html"
   ],
   "scripts": {
     "demo": "echo \"Open index.html in your browser to see the demo\"",

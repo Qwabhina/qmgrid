@@ -437,11 +437,11 @@ class QMGrid {
                     <thead class="qmgrid-head" role="rowgroup"></thead>
                     <tbody class="qmgrid-body" role="rowgroup"></tbody>
                 </table>
-                <div class="qmgrid-loading" style="display: none;" role="status" aria-live="polite">
-                    <div class="loading-spinner"></div>
+                <div class="qmgrid-loading" hidden role="status" aria-live="polite">
+                    <div class="loading-spinner" aria-hidden="true"></div>
                     <span>Loading...</span>
                 </div>
-                <div class="qmgrid-empty" style="display: none;" role="status" aria-live="polite">
+                <div class="qmgrid-empty" hidden role="status" aria-live="polite">
                     ${this.escapeHtml(this.config.emptyMessage)}
                 </div>
             </div>
@@ -595,11 +595,11 @@ class QMGrid {
         
         if (this.filteredData.length === 0) {
             tbody.innerHTML = '';
-            emptyDiv.style.display = 'block';
+            emptyDiv.hidden = false;
             return;
         }
 
-        emptyDiv.style.display = 'none';
+        emptyDiv.hidden = true;
         
         const pageData = this.getVisibleRows();
         const startIndex = this.config.serverSide ? this.serverPageOffset : this.getClientPageOffset();
@@ -969,6 +969,7 @@ class QMGrid {
         if (!this.messageDialog) {
             const dialog = this.createDialog('message');
             const body = dialog.querySelector('.qmgrid-dialog-body');
+            dialog.querySelector('h2').insertAdjacentHTML('beforebegin', '<span class="qmgrid-message-icon" aria-hidden="true"></span>');
             body.id = `${dialog.id}-body`;
             dialog.setAttribute('aria-describedby', body.id);
             dialog.querySelector('.qmgrid-dialog-footer').innerHTML =
@@ -1428,23 +1429,23 @@ class QMGrid {
 
     showLoading() {
         const loadingDiv = this.container.querySelector('.qmgrid-loading');
-        const wrapper = this.container.querySelector('.qmgrid-wrapper table');
-        if (loadingDiv) loadingDiv.style.display = 'flex';
-        if (wrapper) {
-            wrapper.style.opacity = '0.5';
-            wrapper.setAttribute('aria-busy', 'true');
+        const table = this.container.querySelector('.qmgrid-wrapper table');
+        if (loadingDiv) {
+            loadingDiv.hidden = false;
+            loadingDiv.parentElement.classList.add('is-loading');
         }
+        if (table) table.setAttribute('aria-busy', 'true');
         return this;
     }
 
     hideLoading() {
         const loadingDiv = this.container.querySelector('.qmgrid-loading');
-        const wrapper = this.container.querySelector('.qmgrid-wrapper table');
-        if (loadingDiv) loadingDiv.style.display = 'none';
-        if (wrapper) {
-            wrapper.style.opacity = '1';
-            wrapper.removeAttribute('aria-busy');
+        const table = this.container.querySelector('.qmgrid-wrapper table');
+        if (loadingDiv) {
+            loadingDiv.hidden = true;
+            loadingDiv.parentElement.classList.remove('is-loading');
         }
+        if (table) table.removeAttribute('aria-busy');
         return this;
     }
 
@@ -1778,11 +1779,11 @@ class QMGrid {
             '<title>' + title + '</title>',
             '<style>',
             pageStyle,
-            'body { font: 12px Arial, sans-serif; margin: ' + (pdf ? '0' : '20px') + '; }',
-            'h1 { text-align: center; font-size: 18px; }',
+            'body { font: 12px/1.5 "Segoe UI", system-ui, sans-serif; color: #20253a; margin: ' + (pdf ? '0' : '20px') + '; }',
+            'h1 { font-size: 20px; letter-spacing: -.02em; margin: 0 0 16px; }',
             'table { border-collapse: collapse; width: 100%; }',
-            'th, td { border: 1px solid #ddd; padding: 8px; text-align: left; overflow-wrap: anywhere; }',
-            'th, tbody tr:nth-child(even) { background: #f2f2f2; }',
+            'th, td { border-bottom: 1px solid #dfe3ee; padding: 8px 12px; text-align: start; overflow-wrap: anywhere; }',
+            'th { background: #eeedfb; color: #424b65; } tbody tr:nth-child(even) { background: #fafbfe; }',
             '@media print { body { margin: 0; print-color-adjust: exact; } tr { break-inside: avoid; } }',
             '</style></head><body><h1>' + title + '</h1><table>',
             header, '<tbody>', rows, '</tbody></table></body></html>'

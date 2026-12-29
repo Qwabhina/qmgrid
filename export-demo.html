@@ -5,111 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QMGrid - Export Demo</title>
     <link rel="stylesheet" href="qmgrid.css">
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: #f5f5f5;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-        }
-        
-        .demo-section {
-            background: white;
-            margin-bottom: 30px;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .demo-header {
-            background: #007bff;
-            color: white;
-            padding: 15px 20px;
-            font-weight: 600;
-        }
-        
-        .demo-content {
-            padding: 20px;
-        }
-        
-        .export-controls {
-            margin-bottom: 20px;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.15s ease;
-        }
-        
-        .btn-primary { background: #007bff; color: white; }
-        .btn-primary:hover { background: #0056b3; }
-        .btn-success { background: #28a745; color: white; }
-        .btn-success:hover { background: #1e7e34; }
-        .btn-info { background: #17a2b8; color: white; }
-        .btn-info:hover { background: #138496; }
-        .btn-warning { background: #ffc107; color: #212529; }
-        .btn-warning:hover { background: #e0a800; }
-        
-        .export-options {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-        }
-        
-        .option-group {
-            margin-bottom: 10px;
-        }
-        
-        .option-group label {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-right: 20px;
-            font-size: 14px;
-        }
-        
-        .option-group input[type="checkbox"],
-        .option-group input[type="radio"] {
-            margin: 0;
-        }
-        
-        .option-group select,
-        .option-group input[type="text"] {
-            padding: 4px 8px;
-            border: 1px solid #ced4da;
-            border-radius: 3px;
-            font-size: 14px;
-        }
-    </style>
+    <link rel="stylesheet" href="demo.css">
 </head>
-<body>
-    <div class="container">
-        <h1>QMGrid - Export Functionality Demo</h1>
+<body class="qmgrid-demo">
+    <main class="demo-shell">
+        <nav class="demo-nav" aria-label="Demos">
+            <a class="demo-brand" href="index.html">QMGrid</a>
+            <a href="index.html">Tables</a>
+            <a href="export-demo.html" aria-current="page">Export</a>
+            <a href="server-side-demo.html">Server-side</a>
+            <a href="theme-demo.html">Themes</a>
+        </nav>
+        <header class="demo-hero">
+            <h1>Export data</h1>
+            <p>Open the grid’s export dialog or test the individual export settings below.</p>
+        </header>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Export Options Configuration
-            </div>
+            <h2 class="demo-header">Direct export controls</h2>
             <div class="demo-content">
                 <div class="export-options">
                     <div class="option-group">
@@ -122,32 +35,33 @@
                     <div class="option-group">
                         <strong>Options:</strong>
                         <label><input type="checkbox" id="includeHeaders" checked> Include Headers</label>
-                        <label>Filename: <input type="text" id="filename" value="employee-export" placeholder="filename"></label>
+                        <label>Filename: <input type="text" class="qmgrid-field" id="filename" value="employee-export" placeholder="filename"></label>
                     </div>
                     
                     <div class="option-group">
-                        <strong>Date Format:</strong>
-                        <select id="dateFormat">
+                        <label for="dateFormat">Date format</label>
+                        <select class="qmgrid-field" id="dateFormat">
                             <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                             <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                             <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                         </select>
                         
-                        <strong>CSV Separator:</strong>
-                        <select id="csvSeparator">
+                        <label for="csvSeparator">CSV separator</label>
+                        <select class="qmgrid-field" id="csvSeparator">
                             <option value=",">Comma (,)</option>
                             <option value=";">Semicolon (;)</option>
-                            <option value="\t">Tab</option>
+                            <option value="tab">Tab</option>
                         </select>
                     </div>
                     
                     <div class="option-group">
-                        <strong>PDF Options:</strong>
-                        <select id="pdfOrientation">
+                        <label for="pdfOrientation">PDF orientation</label>
+                        <select class="qmgrid-field" id="pdfOrientation">
                             <option value="portrait">Portrait</option>
                             <option value="landscape">Landscape</option>
                         </select>
-                        <select id="pdfPageSize">
+                        <label for="pdfPageSize">PDF page size</label>
+                        <select class="qmgrid-field" id="pdfPageSize">
                             <option value="A4">A4</option>
                             <option value="A3">A3</option>
                             <option value="letter">Letter</option>
@@ -156,35 +70,31 @@
                 </div>
                 
                 <div class="export-controls">
-                    <button class="btn btn-success" onclick="customExport('csv')">📄 Export CSV</button>
-                    <button class="btn btn-info" onclick="customExport('excel')">📊 Export Excel</button>
-                    <button class="btn btn-warning" onclick="customExport('pdf')">📋 Save as PDF…</button>
-                    <button class="btn btn-primary" onclick="customExport('print')">🖨️ Print Table</button>
+                    <button class="qmgrid-button qmgrid-button-primary" onclick="customExport('csv')">Export CSV</button>
+                    <button class="qmgrid-button" onclick="customExport('excel')">Export Excel</button>
+                    <button class="qmgrid-button" onclick="customExport('pdf')">Save as PDF…</button>
+                    <button class="qmgrid-button" onclick="customExport('print')">Print Table</button>
                 </div>
             </div>
         </div>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Employee Data Table with Export Features
-            </div>
+            <h2 class="demo-header">Employee records</h2>
             <div class="demo-content">
                 <div id="export-table"></div>
             </div>
         </div>
         
         <div class="demo-section">
-            <div class="demo-header">
-                Export Event Log
-            </div>
+            <h2 class="demo-header">Export events</h2>
             <div class="demo-content">
-                <div id="event-log" style="background: #f8f9fa; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto;">
+                <div id="event-log" class="event-log">
                     <em>Export events will appear here...</em>
                 </div>
-                <button class="btn btn-secondary" onclick="clearLog()" style="margin-top: 10px;">Clear Log</button>
+                <button class="qmgrid-button" onclick="clearLog()">Clear Log</button>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="qmgrid.js"></script>
     <script>
@@ -219,9 +129,10 @@
                     title: 'Status',
                     renderHtml: true,
                     render: (value) => {
-                        const colors = { active: '#28a745', inactive: '#dc3545', pending: '#ffc107' };
-                        const color = colors[value] || '#6c757d';
-                        return `<span style="color: ${color}; font-weight: bold; padding: 2px 6px; border-radius: 3px; background: ${color}20;">${value.toUpperCase()}</span>`;
+                        const badge = document.createElement('span');
+                        badge.className = 'status-badge status-' + value;
+                        badge.textContent = value.charAt(0).toUpperCase() + value.slice(1);
+                        return badge;
                     }
                 },
                 { key: 'joinDate', title: 'Join Date', type: 'date' },
@@ -231,7 +142,7 @@
                     renderHtml: true,
                     render: (value) => {
                         const stars = '★'.repeat(Math.floor(value)) + '☆'.repeat(5 - Math.floor(value));
-                        return `<span title="${value}/5">${stars}</span>`;
+                        return `<span class="demo-rating" role="img" aria-label="${value} out of 5">${stars}</span>`;
                     }
                 }
             ],
@@ -255,6 +166,7 @@
         function logEvent(message) {
             const timestamp = new Date().toLocaleTimeString();
             const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
             const time = document.createElement('strong');
             time.textContent = `${timestamp}:`;
             logEntry.append(time, ` ${message}`);
@@ -288,7 +200,7 @@
                 selectedOnly: dataSelection === 'selected',
                 visibleOnly: dataSelection === 'visible',
                 dateFormat: dateFormat,
-                csvSeparator: csvSeparator,
+                csvSeparator: csvSeparator === 'tab' ? '\t' : csvSeparator,
                 pdfOrientation: pdfOrientation,
                 pdfPageSize: pdfPageSize
             };

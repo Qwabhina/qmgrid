@@ -284,6 +284,10 @@ columns: [
 
 ## 🌙 Dark Mode & Accessibility
 
+The grid and its dialogs share the same [theme tokens](THEME_GUIDE.md) for
+typography, colors, controls, and status feedback. Motion follows the browser's
+reduced-motion preference.
+
 The library automatically supports:
 - **Dark mode** via CSS media queries
 - **High contrast mode** for accessibility
@@ -484,15 +488,14 @@ app.post('/api/employees', async (req, res) => {
 
 ## 📱 Browser Support
 
-- Chrome 60+
-- Firefox 55+
-- Safari 12+
-- Edge 79+
+Use a modern Chrome, Firefox, Safari, or Edge release for the shared styles and
+native modal dialogs.
 
 ## 📄 Files Included
 
 - `qmgrid.js` - Main library (ES6 class) with server-side support
 - `qmgrid.css` - Complete styling with responsive design
+- `demo.css` - Shared layout and controls for the demos
 - `qmgrid.d.ts` - TypeScript definitions with server-side types
 - `index.html` - Interactive demo with examples
 - `server-side-demo.html` - Server-side processing demonstration
@@ -839,13 +842,6 @@ function toggleColumn(columnKey) {
     border-color: #404040;
 }
 ```
-
-## Browser Support
-
-- Chrome 60+
-- Firefox 55+
-- Safari 12+
-- Edge 79+
 
 ## Performance Tips
 
