@@ -93,6 +93,28 @@ declare namespace Grid {
     renderHtml?: boolean;
   }
 
+  export interface ExportOptions {
+    filename?: string;
+    includeHeaders?: boolean;
+    selectedOnly?: boolean;
+    visibleOnly?: boolean;
+    /** Zero-based column indices to include, exported in grid order. */
+    columnIndices?: number[];
+    dateFormat?: string;
+    csvSeparator?: string;
+    /** Prefix formula-like spreadsheet text by default. Use raw for data interchange. */
+    csvMode?: 'spreadsheet' | 'raw';
+    pdfOrientation?: 'portrait' | 'landscape';
+    pdfPageSize?: string;
+    excelSheetName?: string;
+  }
+
+  export interface MessageOptions {
+    title?: string;
+    type?: 'info' | 'success' | 'warning' | 'error';
+    buttonLabel?: string;
+  }
+
   /**
    * QMGrid configuration interface
    * @interface QMGridConfig
@@ -136,31 +158,12 @@ declare namespace Grid {
     serverResponse?: ServerResponseConfig;
     /** Enable export functionality */
     exportable?: boolean;
+    /** Show a message dialog for export failures and terminal server errors. Default: true. */
+    errorDialogs?: boolean;
     /** Theme setting ('light' or 'dark') */
     theme?: 'light' | 'dark';
     /** Export configuration options */
-    exportOptions?: {
-      /** Default export filename */
-      filename?: string;
-      /** Include column headers in export */
-      includeHeaders?: boolean;
-      /** Export only selected rows */
-      selectedOnly?: boolean;
-      /** Export only visible rows */
-      visibleOnly?: boolean;
-      /** Date format for exports */
-      dateFormat?: string;
-      /** CSV field separator */
-      csvSeparator?: string;
-      /** Prefix formula-like spreadsheet text by default. Use raw for data interchange. */
-      csvMode?: 'spreadsheet' | 'raw';
-      /** PDF page orientation */
-      pdfOrientation?: 'portrait' | 'landscape';
-      /** PDF page size */
-      pdfPageSize?: string;
-      /** Excel worksheet name */
-      excelSheetName?: string;
-    };
+    exportOptions?: ExportOptions;
     /** Localization strings */
     language?: {
       /** Search label */
@@ -383,18 +386,13 @@ declare class Grid {
    * @param options Export options
    * @returns Returns this for method chaining
    */
-  exportData(format: 'csv' | 'excel' | 'pdf' | 'print', options?: {
-    filename?: string;
-    includeHeaders?: boolean;
-    selectedOnly?: boolean;
-    visibleOnly?: boolean;
-    dateFormat?: string;
-    csvSeparator?: string;
-    csvMode?: 'spreadsheet' | 'raw';
-    pdfOrientation?: 'portrait' | 'landscape';
-    pdfPageSize?: string;
-    excelSheetName?: string;
-  }): this;
+  exportData(format: 'csv' | 'excel' | 'pdf' | 'print', options?: Grid.ExportOptions): this;
+
+  /** Open the interactive export settings. */
+  openExportDialog(): this;
+
+  /** Show a dismissible, text-only notice. */
+  showMessage(message: string, options?: Grid.MessageOptions): this;
 
   // Events
   /**

@@ -145,6 +145,8 @@ const EXPORT_FORMATS = {
     PRINT: 'print'
 };
 
+const EXPORT_EXTENSIONS = { csv: '.csv', excel: '.xml', pdf: '.pdf', print: '' };
+
 /**
  * QMGrid - Advanced Data Table Component
  * 
@@ -260,6 +262,7 @@ class QMGrid {
             loading: false,
             emptyMessage: 'No data available',
             exportable: true,
+            errorDialogs: true,
             theme: 'light', // 'light' or 'dark'
             // Server-side processing configuration
             serverSide: false,
@@ -306,11 +309,11 @@ class QMGrid {
                     last: 'Last'
                 },
                 export: {
-                    csv: 'Export CSV',
-                    excel: 'Export Excel',
-                    pdf: 'Save as PDF…',
-                    print: 'Print Table',
-                    error: 'Export failed.'
+                    csv: 'CSV',
+                    excel: 'Excel',
+                    pdf: 'PDF',
+                    print: 'Print',
+                    error: 'Export failed'
                 }
             }
         };
@@ -386,12 +389,12 @@ class QMGrid {
     }
 
     createStructure() {
+        this.resetDialogs();
         this.container.className = CSS_CLASSES.CONTAINER;
         
         // Initialize theme
         this.setTheme(this.config.theme);
         
-        const exportMenuId = `qmgrid-export-${this.instanceId}`;
         this.container.innerHTML = `
             <div class="qmgrid-header">
                 <div class="qmgrid-controls">
@@ -419,24 +422,15 @@ class QMGrid {
                     ` : ''}
                     ${this.config.exportable ? `
                         <div class="qmgrid-export">
-                            <div class="export-dropdown">
-                                <button type="button" class="export-btn" aria-expanded="false" aria-controls="${exportMenuId}">
-                                    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
-                                    </svg>
-                                    Export
-                                </button>
-                                <div class="export-menu" id="${exportMenuId}" hidden>
-                                    <button type="button" class="export-option" data-format="csv">${this.escapeHtml(this.config.language.export.csv)}</button>
-                                    <button type="button" class="export-option" data-format="excel">${this.escapeHtml(this.config.language.export.excel)}</button>
-                                    <button type="button" class="export-option" data-format="pdf">${this.escapeHtml(this.config.language.export.pdf)}</button>
-                                    <button type="button" class="export-option" data-format="print">${this.escapeHtml(this.config.language.export.print)}</button>
-                                </div>
-                            </div>
+                            <button type="button" class="export-btn" aria-haspopup="dialog">
+                                <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                                </svg>
+                                Export
+                            </button>
                         </div>
                     ` : ''}
                 </div>
-                ${this.config.exportable ? '<div class="qmgrid-export-error" role="alert"></div>' : ''}
             </div>
             <div class="qmgrid-wrapper">
                 <table class="qmgrid-table ${this.getTableClasses()}" aria-label="Data table">
@@ -531,6 +525,7 @@ class QMGrid {
                 : null;
             if (replacement || fallback) (replacement || fallback).focus();
         }
+        if (this.exportDialog && this.exportDialog.open) this.updateExportDialog();
     }
 
     renderHeader() {
@@ -930,52 +925,224 @@ class QMGrid {
         }
 
         if (this.config.exportable) {
-            this.attachExportEvents();
+            const button = this.container.querySelector('.export-btn');
+            const handler = () => {
+                button.focus();
+                this.openExportDialog();
+            };
+            button.addEventListener('click', handler);
+            this.eventListeners.set('export', { element: button, event: 'click', handler });
         }
     }
 
-    attachExportEvents() {
-        const dropdown = this.container.querySelector('.export-dropdown');
-        const trigger = dropdown.querySelector('.export-btn');
-        const menu = dropdown.querySelector('.export-menu');
-        const setExpanded = (expanded, restoreFocus = false) => {
-            if (restoreFocus) trigger.focus();
-            trigger.setAttribute('aria-expanded', String(expanded));
-            menu.hidden = !expanded;
-            menu.classList.toggle('show', expanded);
-        };
-        const onClick = event => {
-            if (trigger.contains(event.target)) {
-                setExpanded(menu.hidden);
-                return;
-            }
-            const option = event.target.closest('.export-option');
-            if (!menu.hidden && option) {
-                setExpanded(false, true);
-                this.exportData(option.dataset.format);
-            }
-        };
-        const onKeyDown = event => {
-            if (event.key === 'Escape' && !menu.hidden) {
-                event.preventDefault();
-                setExpanded(false, true);
-            }
-        };
-        const onFocusOut = event => {
-            if (!dropdown.contains(event.relatedTarget)) setExpanded(false);
-        };
-        const onOutsideClick = event => {
-            if (!dropdown.contains(event.target)) setExpanded(false);
-        };
-        for (const [key, element, event, handler] of [
-            ['export', dropdown, 'click', onClick],
-            ['export-key', dropdown, 'keydown', onKeyDown],
-            ['export-focus', dropdown, 'focusout', onFocusOut],
-            ['export-outside', dropdown.ownerDocument, 'click', onOutsideClick]
-        ]) {
-            element.addEventListener(event, handler);
-            this.eventListeners.set(key, { element, event, handler });
+    createDialog(kind) {
+        const dialog = this.container.ownerDocument.createElement('dialog');
+        const id = `qmgrid-${kind}-${this.instanceId}`;
+        dialog.id = id;
+        dialog.className = `qmgrid-dialog qmgrid-${kind}-dialog`;
+        dialog.setAttribute('aria-labelledby', `${id}-title`);
+        dialog.innerHTML = `
+            <header class="qmgrid-dialog-header">
+                <h2 id="${id}-title"></h2>
+                <button type="button" class="qmgrid-dialog-close" aria-label="Close">&#215;</button>
+            </header>
+            <div class="qmgrid-dialog-body"></div>
+            <footer class="qmgrid-dialog-footer"></footer>
+        `;
+        dialog.querySelector('.qmgrid-dialog-close').addEventListener('click', () => dialog.close());
+        this.container.appendChild(dialog);
+        return dialog;
+    }
+
+    resetDialogs() {
+        if (this.messageDialog && this.messageDialog.open) this.messageDialog.close();
+        if (this.exportDialog && this.exportDialog.open) this.exportDialog.close();
+        this.messageDialog = null;
+        this.exportDialog = null;
+        this.exportDialogColumns = null;
+    }
+
+    /** Open a modal notice. Messages and titles are displayed as text. */
+    showMessage(message, { title, type = 'info', buttonLabel = 'OK' } = {}) {
+        const titles = { info: 'Information', success: 'Success', warning: 'Warning', error: 'Error' };
+        if (!Object.prototype.hasOwnProperty.call(titles, type)) type = 'info';
+        if (!this.messageDialog) {
+            const dialog = this.createDialog('message');
+            const body = dialog.querySelector('.qmgrid-dialog-body');
+            body.id = `${dialog.id}-body`;
+            dialog.setAttribute('aria-describedby', body.id);
+            dialog.querySelector('.qmgrid-dialog-footer').innerHTML =
+                '<button type="button" class="qmgrid-dialog-primary" autofocus></button>';
+            dialog.querySelector('.qmgrid-dialog-primary').addEventListener('click', () => dialog.close());
+            this.messageDialog = dialog;
         }
+        const dialog = this.messageDialog;
+        const heading = title || titles[type];
+        if (typeof dialog.showModal !== 'function') {
+            this.container.ownerDocument.defaultView.alert(heading + '\n\n' + message);
+            return this;
+        }
+        dialog.dataset.type = type;
+        dialog.setAttribute('role', type === 'error' ? 'alertdialog' : 'dialog');
+        dialog.querySelector('h2').textContent = heading;
+        dialog.querySelector('.qmgrid-dialog-body').textContent = message;
+        dialog.querySelector('.qmgrid-dialog-primary').textContent = buttonLabel;
+        if (!dialog.open) dialog.showModal();
+        return this;
+    }
+
+    /** Open the same export settings used by the built-in Export button. */
+    openExportDialog() {
+        if (!this.exportDialog) this.exportDialog = this.createExportDialog();
+        const dialog = this.exportDialog;
+        if (dialog.open) return this;
+        if (typeof dialog.showModal !== 'function') {
+            return this.showMessage('This browser does not support the export dialog.', { type: 'warning' });
+        }
+        const options = this.config.exportOptions;
+        this.renderExportColumns((column, index) =>
+            !Array.isArray(options.columnIndices) || options.columnIndices.includes(index));
+        const scope = options.selectedOnly ? 'selected' : options.visibleOnly ? 'page' : 'all';
+        dialog.querySelector(`[data-scope="${scope}"]`).checked = true;
+        dialog.querySelector('[data-format="csv"]').checked = true;
+        dialog.querySelector('.qmgrid-export-filename').value = options.filename || 'qmgrid-export';
+        this.updateExportDialog();
+        dialog.showModal();
+        dialog.querySelector('[data-format]:checked').focus();
+        return this;
+    }
+
+    renderExportColumns(isChecked) {
+        const available = this.config.columns;
+        this.exportDialogColumns = available.map(column => ({ column, key: column.key, title: column.title }));
+        this.exportDialog.querySelector('.qmgrid-export-columns').innerHTML = available.map((column, index) => `
+            <label class="qmgrid-dialog-option">
+                <input type="checkbox" data-column value="${index}" ${isChecked(column, index) ? 'checked' : ''}>
+                <span>${this.escapeHtml(column.title)}</span>
+            </label>
+        `).join('');
+    }
+
+    createExportDialog() {
+        const dialog = this.createDialog('export');
+        const id = dialog.id;
+        const formatCards = Object.values(EXPORT_FORMATS).map(format => `
+            <label class="qmgrid-dialog-option qmgrid-format-option">
+                <input type="radio" name="${id}-format" data-format="${format}">
+                <span class="qmgrid-format-icon qmgrid-format-icon-${format}" aria-hidden="true"></span>
+                <strong>${this.escapeHtml(this.config.language.export[format])}</strong>
+                ${EXPORT_EXTENSIONS[format] ? `<small>${EXPORT_EXTENSIONS[format]}</small>` : ''}
+            </label>
+        `).join('');
+        const scopes = ['all', 'page', 'selected'].map(scope => `
+            <label class="qmgrid-dialog-option qmgrid-scope-option">
+                <input type="radio" name="${id}-scope" data-scope="${scope}">
+                <span><strong></strong><small></small></span>
+            </label>
+        `).join('');
+        dialog.querySelector('h2').textContent = 'Export / Print';
+        dialog.querySelector('.qmgrid-dialog-header').insertAdjacentHTML('beforeend',
+            `<p id="${id}-description">Choose what to include in your export.</p>`);
+        dialog.setAttribute('aria-describedby', `${id}-description`);
+        dialog.querySelector('.qmgrid-dialog-body').innerHTML = `
+            <fieldset><legend>Format</legend><div class="qmgrid-export-formats">${formatCards}</div></fieldset>
+            <fieldset class="qmgrid-export-column-section">
+                <legend>Columns</legend>
+                <button type="button" class="qmgrid-export-toggle-columns">Deselect all</button>
+                <div class="qmgrid-export-columns"></div>
+            </fieldset>
+            <fieldset><legend>Data scope</legend><div class="qmgrid-export-scopes">${scopes}</div></fieldset>
+            <div>
+                <label class="qmgrid-export-filename-label" for="${id}-filename">Filename</label>
+                <div class="qmgrid-export-filename-row">
+                    <input id="${id}-filename" class="qmgrid-export-filename" type="text" autocomplete="off"
+                        aria-describedby="${id}-extension">
+                    <span id="${id}-extension" class="qmgrid-export-extension"></span>
+                </div>
+            </div>
+        `;
+        dialog.querySelector('.qmgrid-dialog-footer').innerHTML = `
+            <span class="qmgrid-export-summary" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" class="qmgrid-dialog-secondary">Cancel</button>
+            <button type="button" class="qmgrid-dialog-primary">Export</button>
+        `;
+        dialog.addEventListener('change', () => this.updateExportDialog());
+        const filename = dialog.querySelector('.qmgrid-export-filename');
+        const submit = dialog.querySelector('.qmgrid-dialog-primary');
+        filename.addEventListener('input', () => this.updateExportDialog());
+        filename.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                submit.click();
+            }
+        });
+        dialog.querySelector('.qmgrid-dialog-secondary').addEventListener('click', () => dialog.close());
+        dialog.querySelector('.qmgrid-export-toggle-columns').addEventListener('click', () => {
+            const inputs = Array.from(dialog.querySelectorAll('[data-column]'));
+            const select = !inputs.every(input => input.checked);
+            inputs.forEach(input => { input.checked = select; });
+            this.updateExportDialog();
+        });
+        submit.addEventListener('click', () => {
+            this.updateExportDialog();
+            if (submit.disabled) return;
+            const format = dialog.querySelector('[data-format]:checked').dataset.format;
+            const scope = dialog.querySelector('[data-scope]:checked').dataset.scope;
+            const columnIndices = Array.from(dialog.querySelectorAll('[data-column]:checked'), input => Number(input.value));
+            const extension = EXPORT_EXTENSIONS[format];
+            let name = filename.value.trim();
+            if (extension && name.toLowerCase().endsWith(extension)) name = name.slice(0, -extension.length).trim();
+            dialog.close();
+            this.exportData(format, {
+                columnIndices, selectedOnly: scope === 'selected', visibleOnly: scope === 'page',
+                filename: name || 'qmgrid-export'
+            });
+        });
+        return dialog;
+    }
+
+    updateExportDialog() {
+        const dialog = this.exportDialog;
+        const previous = this.exportDialogColumns;
+        const available = this.config.columns;
+        if (previous.length !== available.length || available.some((column, index) => {
+            const saved = previous[index];
+            return saved.column !== column || saved.key !== column.key || saved.title !== column.title;
+        })) {
+            const checked = Array.from(dialog.querySelectorAll('[data-column]:checked'), input => previous[Number(input.value)]);
+            this.renderExportColumns(column => checked.some(saved => saved.column === column && saved.key === column.key));
+        }
+        const format = dialog.querySelector('[data-format]:checked').dataset.format;
+        const selected = this.getSelectedRows().length;
+        const scopes = [
+            ['all', this.config.serverSide ? 'Loaded rows' : 'All matching rows', this.filteredData.length, true],
+            ['page', 'Current page only', this.getVisibleRows().length, this.config.pagination && !this.config.serverSide],
+            ['selected', 'Selected rows', selected, this.config.selectable || this.config.exportOptions.selectedOnly || selected > 0]
+        ];
+        for (const [scope, label, count, visible] of scopes) {
+            const option = dialog.querySelector(`[data-scope="${scope}"]`);
+            const card = option.parentElement;
+            card.hidden = !visible;
+            option.disabled = !visible;
+            if (!visible && option.checked) dialog.querySelector('[data-scope="all"]').checked = true;
+            card.querySelector('strong').textContent = label;
+            card.querySelector('small').textContent = `${count} ${count === 1 ? 'row' : 'rows'}`;
+        }
+        const scope = dialog.querySelector('[data-scope]:checked').dataset.scope;
+        const rows = scopes.find(item => item[0] === scope)[2];
+        const columnCount = dialog.querySelectorAll('[data-column]:checked').length;
+        const toggle = dialog.querySelector('.qmgrid-export-toggle-columns');
+        toggle.disabled = this.config.columns.length === 0;
+        toggle.textContent = columnCount === this.config.columns.length ? 'Deselect all' : 'Select all';
+        const summary = dialog.querySelector('.qmgrid-export-summary');
+        const count = `${rows} ${rows === 1 ? 'row' : 'rows'} × ${columnCount} ${columnCount === 1 ? 'column' : 'columns'}`;
+        if (summary.textContent !== count) summary.textContent = count;
+        dialog.querySelector('.qmgrid-export-extension').textContent = EXPORT_EXTENSIONS[format];
+        dialog.querySelector('.qmgrid-export-filename-label').textContent =
+            format === 'print' || format === 'pdf' ? 'Document title' : 'Filename';
+        const submit = dialog.querySelector('.qmgrid-dialog-primary');
+        submit.textContent = format === 'print' ? 'Print' : format === 'pdf' ? 'Save as PDF…' : 'Export';
+        submit.disabled = rows === 0 || columnCount === 0 || !dialog.querySelector('.qmgrid-export-filename').value.trim();
     }
 
     debounce(func, wait) {
@@ -1338,7 +1505,12 @@ class QMGrid {
         } catch (error) {
             if (!isCurrent()) return;
             if (ajax.error) ajax.error(error, params.page, params.search);
-            if (isCurrent()) this.emit(EVENTS.SERVER_ERROR, { ...eventData, error: error.message });
+            if (isCurrent()) {
+                if (this.config.errorDialogs && this.container.isConnected) {
+                    this.showMessage(error.message, { title: 'Could not load table data', type: 'error' });
+                }
+                this.emit(EVENTS.SERVER_ERROR, { ...eventData, error: error.message });
+            }
         } finally {
             if (isCurrent()) {
                 this.currentRequest = null;
@@ -1476,30 +1648,35 @@ class QMGrid {
      */
     exportData(format, options = {}) {
         const exportOptions = { ...this.config.exportOptions, ...options };
-        const alert = this.container.querySelector('.qmgrid-export-error');
-        if (alert) alert.textContent = '';
-
         let data;
         try {
+            let columns = this.config.columns;
+            if (exportOptions.columnIndices != null) {
+                const indices = new Set(exportOptions.columnIndices);
+                columns = columns.filter((column, index) => indices.has(index));
+                if (!columns.length) throw new Error('Choose at least one column to export.');
+            }
             data = this.getExportData(exportOptions);
             switch (typeof format === 'string' ? format.toLowerCase() : '') {
                 case EXPORT_FORMATS.CSV:
-                    this.exportToCSV(data, exportOptions);
+                    this.exportToCSV(data, columns, exportOptions);
                     break;
                 case EXPORT_FORMATS.EXCEL:
-                    this.exportToExcel(data, exportOptions);
+                    this.exportToExcel(data, columns, exportOptions);
                     break;
                 case EXPORT_FORMATS.PDF:
-                    this.openPrintWindow(data, exportOptions, true);
+                    this.openPrintWindow(data, columns, exportOptions, true);
                     break;
                 case EXPORT_FORMATS.PRINT:
-                    this.openPrintWindow(data, exportOptions, false);
+                    this.openPrintWindow(data, columns, exportOptions, false);
                     break;
                 default:
                     throw new Error('Unsupported export format.');
             }
         } catch (error) {
-            if (alert) alert.textContent = this.config.language.export.error + ' ' + error.message;
+            if (this.config.errorDialogs && this.container.isConnected) {
+                this.showMessage(error.message, { title: this.config.language.export.error, type: 'error' });
+            }
             this.emit(EVENTS.EXPORT_ERROR, { format, options: exportOptions, error });
             return this;
         }
@@ -1525,7 +1702,7 @@ class QMGrid {
         return value;
     }
 
-    exportToCSV(data, options) {
+    exportToCSV(data, columns, options) {
         const separator = options.csvSeparator == null ? ',' : options.csvSeparator;
         if (typeof separator !== 'string' || Array.from(separator).length !== 1 || /["\r\n]/.test(separator)) {
             throw new Error('The CSV separator must be one character other than a quote or line break.');
@@ -1543,13 +1720,12 @@ class QMGrid {
                 : field;
         };
 
-        const columns = this.config.columns;
         const rows = data.map(row => columns.map(col => escapeField(this.getExportValue(row, col, options))).join(separator));
         const header = options.includeHeaders ? columns.map(col => escapeField(col.title)).join(separator) + '\n' : '';
         this.downloadFile(header + rows.join('\n'), options.filename + '.csv', 'text/csv;charset=utf-8');
     }
 
-    exportToExcel(data, options) {
+    exportToExcel(data, columns, options) {
         const escapeXml = value => this.escapeHtml(String(value)
             .replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd'))
             .replace(/\r/g, '&#13;');
@@ -1565,7 +1741,6 @@ class QMGrid {
             }
             return '<Cell><Data ss:Type="' + type + '">' + escapeXml(value) + '</Data></Cell>';
         }).join('') + '</Row>';
-        const columns = this.config.columns;
         const header = options.includeHeaders ? makeRow(columns.map(col => String(col.title))) : '';
         const rows = data.map(row => makeRow(columns.map(col => this.getExportValue(row, col, options)))).join('\n');
         const workbook = [
@@ -1580,7 +1755,7 @@ class QMGrid {
         this.downloadFile(workbook, options.filename + '.xml', 'application/xml;charset=utf-8');
     }
 
-    openPrintWindow(data, options, pdf) {
+    openPrintWindow(data, columns, options, pdf) {
         const printWindow = window.open('', '_blank');
         if (!printWindow) throw new Error('Allow popups for this page to open the print dialog.');
         printWindow.opener = null;
@@ -1589,7 +1764,6 @@ class QMGrid {
         const size = /^[a-z][a-z0-9-]*$/i.test(options.pdfPageSize) ? options.pdfPageSize : 'A4';
         const orientation = options.pdfOrientation === 'landscape' ? 'landscape' : 'portrait';
         const pageStyle = pdf ? '@page { size: ' + size + ' ' + orientation + '; margin: 1cm; }' : '';
-        const columns = this.config.columns;
         const header = options.includeHeaders
             ? '<thead><tr>' + columns.map(col => '<th scope="col">' + this.escapeHtml(col.title) + '</th>').join('') + '</tr></thead>'
             : '';
@@ -1708,6 +1882,7 @@ class QMGrid {
     destroy() {
         // Cancel any pending server request
         this.cancelServerRequest();
+        this.resetDialogs();
         
         if (this.searchTimeout) {
             clearTimeout(this.searchTimeout);

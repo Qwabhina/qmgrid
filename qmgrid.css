@@ -338,11 +338,6 @@
     position: relative;
 }
 
-.export-dropdown {
-    position: relative;
-    display: inline-block;
-}
-
 .export-btn {
     display: flex;
     align-items: center;
@@ -373,58 +368,352 @@
     height: 16px;
 }
 
-.export-menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    min-width: 150px;
-    background: var(--qmgrid-bg-primary);
-        border: 1px solid var(--qmgrid-border-secondary);
-    border-radius: 4px;
-    box-shadow: 0 2px 8px var(--qmgrid-shadow-medium);
-    z-index: 1000;
-    display: none;
-    flex-direction: column;
-    margin-top: 2px;
+.qmgrid-dialog {
+    --dialog-ink: #24243d;
+    --dialog-muted: #62647a;
+    --dialog-line: #dedfea;
+    --dialog-accent: #5551ae;
+    --dialog-tint: #f2f0fc;
+    --dialog-surface: #fff;
+    --dialog-gutter: clamp(16px, 4%, 30px);
+    box-sizing: border-box;
+    width: min(760px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--dialog-line);
+    border-radius: 22px;
+    background: var(--dialog-surface);
+    color: var(--dialog-ink);
+    font: inherit;
+    box-shadow: 0 26px 90px rgba(22, 20, 48, 0.28);
+    overflow: hidden;
 }
 
-.export-menu.show:not([hidden]) {
+.qmgrid-dark .qmgrid-dialog {
+    --dialog-ink: #f4f3ff;
+    --dialog-muted: #c6c7dc;
+    --dialog-line: #52556f;
+    --dialog-accent: #b8b3ff;
+    --dialog-tint: #353653;
+    --dialog-surface: #242538;
+    color-scheme: dark;
+}
+
+.qmgrid-dialog[open] {
     display: flex;
+    flex-direction: column;
 }
 
-.export-option {
-    padding: 8px 16px;
-    border: none;
-    background: none;
-    text-align: left;
+.qmgrid-dialog::backdrop {
+    background: rgba(24, 24, 44, 0.59);
+}
+
+.qmgrid-dialog *, .qmgrid-dialog *::before, .qmgrid-dialog *::after {
+    box-sizing: border-box;
+}
+
+.qmgrid-dialog-header {
+    position: relative;
+    flex: none;
+    padding: 25px var(--dialog-gutter) 22px;
+    border-bottom: 1px solid var(--dialog-line);
+}
+
+.qmgrid-dialog-header h2 {
+    margin: 0 42px 0 0;
+    font-size: clamp(22px, 4vw, 29px);
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.qmgrid-dialog-header p {
+    margin: 9px 36px 0 0;
+    color: var(--dialog-muted);
+    line-height: 1.45;
+}
+
+.qmgrid-dialog button, .qmgrid-dialog input {
+    font: inherit;
+}
+
+.qmgrid-dialog button {
     cursor: pointer;
-    font-size: 14px;
-    color: var(--qmgrid-text-secondary);
-    transition: background-color 0.15s ease;
 }
 
-.export-option:hover {
-    background: var(--qmgrid-bg-secondary);
+.qmgrid-dialog .qmgrid-dialog-close {
+    position: absolute;
+    inset: 18px var(--dialog-gutter) auto auto;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dialog-muted);
+    font-size: 26px;
+    line-height: 1;
 }
 
-.export-option:focus {
-    outline: none;
-    background: var(--qmgrid-bg-hover);
+.qmgrid-dialog-close:hover, .qmgrid-dialog-secondary:hover {
+    background: var(--dialog-tint);
 }
 
-.qmgrid-export-error:not(:empty) {
-    margin-top: 8px;
-    font-weight: 600;
+.qmgrid-dialog-body {
+    min-height: 0;
+    padding: 22px var(--dialog-gutter);
+    overflow: auto;
+    overscroll-behavior: contain;
 }
 
-.export-option:first-child {
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
+.qmgrid-export-dialog .qmgrid-dialog-body {
+    display: grid;
+    gap: 22px;
 }
 
-.export-option:last-child {
-    border-bottom-left-radius: 3px;
-    border-bottom-right-radius: 3px;
+.qmgrid-dialog fieldset {
+    position: relative;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.qmgrid-dialog legend, .qmgrid-export-filename-label {
+    display: block;
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.qmgrid-export-formats, .qmgrid-export-columns, .qmgrid-export-scopes {
+    display: grid;
+    gap: 8px;
+}
+
+.qmgrid-export-formats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.qmgrid-export-columns, .qmgrid-export-scopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qmgrid-dialog-option {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--dialog-line);
+    border-radius: 10px;
+    background: var(--dialog-surface);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.qmgrid-dialog-option[hidden] {
+    display: none;
+}
+
+.qmgrid-dialog-option:has(input:checked) {
+    border-color: var(--dialog-accent);
+    background: var(--dialog-tint);
+}
+
+.qmgrid-dialog-option input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--dialog-accent);
+}
+
+.qmgrid-format-option {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-height: 104px;
+    padding: 14px 8px 11px;
+    text-align: center;
+}
+
+.qmgrid-format-option input {
+    position: absolute;
+    inset: 8px 8px auto auto;
+}
+
+.qmgrid-format-icon {
+    position: relative;
+    width: 20px;
+    height: 25px;
+    margin-bottom: 3px;
+    border: 2px solid currentColor;
+    border-radius: 3px 7px 3px 3px;
+}
+
+.qmgrid-format-icon::after {
+    position: absolute;
+    inset: 9px 3px auto;
+    height: 6px;
+    border-block: 1px solid currentColor;
+    content: '';
+}
+
+.qmgrid-format-icon-print {
+    height: 17px;
+    width: 27px;
+    margin-block: 5px 6px;
+    border-radius: 4px;
+}
+
+.qmgrid-format-icon-print::after {
+    inset: -6px 4px -5px;
+    height: auto;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    background: var(--dialog-surface);
+}
+
+.qmgrid-dialog-option small {
+    display: block;
+    color: var(--dialog-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.qmgrid-scope-option {
+    min-height: 57px;
+}
+
+.qmgrid-export-column-section legend {
+    max-width: calc(100% - 120px);
+}
+
+.qmgrid-dialog .qmgrid-export-toggle-columns {
+    position: absolute;
+    inset: -32px 0 auto auto;
+    border: 0;
+    padding: 2px;
+    background: transparent;
+    color: var(--dialog-accent);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.qmgrid-export-filename-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.qmgrid-export-filename {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--dialog-line);
+    border-radius: 9px;
+    background: var(--dialog-surface);
+    color: var(--dialog-ink);
+}
+
+.qmgrid-export-extension:empty {
+    display: none;
+}
+
+.qmgrid-dialog-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 17px var(--dialog-gutter);
+    border-top: 1px solid var(--dialog-line);
+    background: var(--dialog-tint);
+}
+
+.qmgrid-export-summary {
+    margin-inline-end: auto;
+    color: var(--dialog-muted);
+}
+
+.qmgrid-dialog .qmgrid-dialog-primary, .qmgrid-dialog .qmgrid-dialog-secondary {
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-weight: 750;
+}
+
+.qmgrid-dialog-primary {
+    background: #e5aa30;
+    color: #251b09;
+}
+
+.qmgrid-dialog-primary:hover {
+    background: #efba4a;
+}
+
+.qmgrid-dialog-secondary {
+    border-color: var(--dialog-line);
+    background: var(--dialog-surface);
+    color: var(--dialog-ink);
+}
+
+.qmgrid-dialog button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.qmgrid-dialog :focus-visible {
+    outline: 2px solid var(--dialog-accent);
+    outline-offset: 2px;
+}
+
+.qmgrid-message-dialog {
+    width: min(460px, calc(100% - 32px));
+}
+
+.qmgrid-message-dialog .qmgrid-dialog-header {
+    border-inline-start: 5px solid var(--dialog-accent);
+}
+
+.qmgrid-message-dialog[data-type="error"] .qmgrid-dialog-header {
+    border-inline-start-color: #c85167;
+}
+
+.qmgrid-message-dialog[data-type="warning"] .qmgrid-dialog-header {
+    border-inline-start-color: #d5a02f;
+}
+
+.qmgrid-message-dialog[data-type="success"] .qmgrid-dialog-header {
+    border-inline-start-color: #3a9271;
+}
+
+.qmgrid-message-dialog .qmgrid-dialog-body {
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+    .qmgrid-export-formats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .qmgrid-export-scopes, .qmgrid-export-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .qmgrid-export-summary {
+        flex-basis: 100%;
+    }
 }
 
 /* Theme Usage Instructions */
@@ -487,25 +776,6 @@
         border-color: #000;
     }
     
-    .export-menu {
-        border: 2px solid #000;
-        background: var(--qmgrid-bg-primary);
-    }
-    
-    .export-option {
-        color: var(--qmgrid-text-primary);
-        border-bottom: 1px solid #000;
-    }
-    
-    .export-option:last-child {
-        border-bottom: none;
-    }
-    
-    .export-option:hover,
-    .export-option:focus {
-        background: #000;
-        color: #fff;
-    }
 }
 
 /* Reduced Motion Support */
@@ -524,8 +794,7 @@
 
 /* Focus Visible Support */
 .qmgrid-sort-button:focus-visible,
-.export-btn:focus-visible,
-.export-option:focus-visible {
+.export-btn:focus-visible {
     outline: 2px solid var(--qmgrid-border-focus);
     outline-offset: -2px;
 }
@@ -563,12 +832,6 @@
     .export-btn {
         width: 100%;
         justify-content: center;
-    }
-    
-    .export-menu {
-        right: 0;
-        left: 0;
-        min-width: auto;
     }
     
     .qmgrid-footer {
@@ -615,7 +878,7 @@
 @media print {
     .qmgrid-header,
     .qmgrid-footer,
-    .export-dropdown {
+    .qmgrid-export {
         display: none !important;
     }
     

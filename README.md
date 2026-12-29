@@ -99,6 +99,7 @@ const serverTable = new QMGrid('#server-table', {
 | `selectable` | Boolean | `false` | Enable row selection |
 | `multiSelect` | Boolean | `false` | Allow multiple row selection |
 | `exportable` | Boolean | `true` | Enable export functionality |
+| `errorDialogs` | Boolean | `true` | Show dialogs for export and terminal server request failures |
 | `serverSide` | Boolean | `false` | Enable server-side processing |
 
 ### Server-Side Options
@@ -551,14 +552,22 @@ table.exportData('excel', {
 ```
 
 ### Built-in Export UI
-When `exportable: true`, focus **Export** and press Enter or Space to open it.
-Use Tab or Shift+Tab to move through the formats, then press Enter or Space to
-activate one. Escape closes the options and returns focus to **Export**.
-Sortable column headers also use Enter and Space and announce the active sort direction.
+When `exportable: true`, **Export** opens settings for the format, columns,
+data scope, and filename. Check the row and column count before exporting.
+On a server-side grid, the dialog can export the rows the browser has loaded.
+Escape dismisses the dialog. Call `table.openExportDialog()` to open it from
+another control. See [Export Options](EXPORT_FEATURES.md).
 
-When a print window is blocked, QMGrid displays a message and emits
-`exportError` with `{ format, options, error }`. The `export` event signals
-that QMGrid started a download or opened the print view. See [Export Options](EXPORT_FEATURES.md).
+### Message dialogs
+
+```javascript
+table.showMessage('Your changes were saved.', { title: 'Saved', type: 'success' });
+table.showMessage('Choose at least one row to continue.', { type: 'warning' });
+```
+
+Use `type: 'info'`, `'success'`, `'warning'`, or `'error'`. Set
+`errorDialogs: false` if your application handles export and server errors
+through the existing `exportError` and `serverError` events.
 
 ## 🔧 Advanced Usage
 

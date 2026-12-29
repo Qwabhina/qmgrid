@@ -295,7 +295,7 @@
 
             // Validate selection if needed
             if (dataSelection === 'selected' && table.getSelectedRows().length === 0) {
-                alert('Please select some rows first!');
+                table.showMessage('Please select some rows first.', { type: 'warning' });
                 return;
             }
 

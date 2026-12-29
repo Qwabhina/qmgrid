@@ -224,36 +224,55 @@ test('Selection controls retain focus and radio groups are isolated per grid', (
     }
 });
 
-test('Export disclosure supports nested icon clicks, Escape, focus departure, and activation', () => {
-    const table = grid();
+test('Export dialog applies the column, current-page and filename choices', () => {
+    const table = grid({ data: [{ name: 'Ada', age: 20 }, { name: 'Bea', age: 22 }],
+        columns: [...columns, { key: 'age', title: 'Age' }], pageSize: 1 });
     try {
+        table.goToPage(2);
         const trigger = table.container.querySelector('.export-btn');
-        const menu = table.container.querySelector('.export-menu');
-        const first = menu.querySelector('.export-option');
-        equal([trigger.type, trigger.getAttribute('aria-controls'), menu.hidden], ['button', menu.id, true]);
         trigger.querySelector('path').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        equal([trigger.getAttribute('aria-expanded'), menu.hidden], ['true', false]);
-        first.focus();
-        equal(document.activeElement === first, true);
-        first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        equal([trigger.getAttribute('aria-expanded'), menu.hidden, document.activeElement === trigger], ['false', true, true]);
-        trigger.click();
-        first.focus();
-        table.container.querySelector('.search-input').focus();
-        equal(menu.hidden, true);
-        trigger.click();
-        let format;
-        table.on('export', event => { format = event.format; });
-        table.downloadFile = () => {};
-        first.click();
-        equal([format, menu.hidden, document.activeElement === trigger], ['csv', true, true]);
+        const modal = table.container.querySelector('dialog.qmgrid-export-dialog');
+        equal([modal.open, trigger.getAttribute('aria-haspopup'), document.activeElement.dataset.format], [true, 'dialog', 'csv']);
+        modal.querySelector('.qmgrid-export-toggle-columns').click();
+        equal(modal.querySelector('.qmgrid-dialog-primary').disabled, true);
+        modal.querySelector('[data-column][value="1"]').click();
+        modal.querySelector('[data-scope="page"]').click();
+        equal(modal.querySelector('.qmgrid-export-summary').textContent, '1 row × 1 column');
+        table.config.columns.reverse();
+        table.render();
+        equal(modal.querySelector('[data-column]:checked').value, '0');
+        modal.querySelector('.qmgrid-export-filename').value = 'ages.csv';
+        let exportFile;
+        table.downloadFile = (...args) => { exportFile = args; };
+        modal.querySelector('.qmgrid-dialog-primary').click();
+        equal(exportFile.slice(0, 2), ['Age\n22', 'ages.csv']);
+        equal([modal.open, document.activeElement === trigger], [false, true]);
     } finally {
         table.destroy();
     }
 });
 
-test('Blocked print windows announce failure and do not emit export success', () => {
-    const table = grid();
+test('Export settings respect selected-row defaults and report Excel’s actual extension', () => {
+    const table = grid({ selectable: true, data: [{ name: 'Ada' }, { name: 'Bea' }],
+        exportOptions: { selectedOnly: true, filename: 'People' } });
+    try {
+        table.openExportDialog();
+        const modal = table.container.querySelector('.qmgrid-export-dialog');
+        equal(modal.querySelector('[data-scope="selected"]').checked, true);
+        equal(modal.querySelector('.qmgrid-dialog-primary').disabled, true);
+        table.selectRow(1, true);
+        equal(modal.querySelector('.qmgrid-export-summary').textContent, '1 row × 1 column');
+        modal.querySelector('[data-format="excel"]').click();
+        equal(modal.querySelector('.qmgrid-export-extension').textContent, '.xml');
+        modal.querySelector('.qmgrid-dialog-secondary').click();
+        equal(modal.open, false);
+    } finally {
+        table.destroy();
+    }
+});
+
+test('A blocked print window opens an error dialog and does not emit export success', () => {
+    const table = grid({ data: [{ name: 'Ada' }] });
     const open = window.open;
     try {
         window.open = () => null;
@@ -262,19 +281,36 @@ test('Blocked print windows announce failure and do not emit export success', ()
         table.on('export', ({ format }) => events.push(format));
         const trigger = table.container.querySelector('.export-btn');
         trigger.click();
-        table.container.querySelector('[data-format="pdf"]').click();
-        const alert = table.container.querySelector('[role="alert"]');
-        equal(alert.textContent.includes('Allow popups'), true);
-        equal(document.activeElement === trigger, true);
-        table.exportData('print');
-        equal(events, [['pdf', true], ['print', true]]);
-        table.downloadFile = () => {};
-        table.exportData('csv');
-        equal(alert.textContent, '');
-        equal(events.at(-1), 'csv');
+        const settings = table.container.querySelector('.qmgrid-export-dialog');
+        settings.querySelector('[data-format="pdf"]').click();
+        settings.querySelector('.qmgrid-dialog-primary').click();
+        const alert = table.container.querySelector('dialog[role="alertdialog"]');
+        equal([settings.open, alert.open, alert.textContent.includes('Allow popups')], [false, true, true]);
+        alert.querySelector('.qmgrid-dialog-primary').click();
+        equal([alert.open, document.activeElement === trigger], [false, true]);
+        equal(events, [['pdf', true]]);
     } finally {
         window.open = open;
         table.destroy();
+    }
+});
+
+test('Notices use text content, can be reused, and are removed on destroy', () => {
+    const table = grid({ errorDialogs: false });
+    try {
+        table.exportData('unsupported');
+        equal(table.container.querySelector('.qmgrid-message-dialog'), null);
+        table.showMessage('A < B', { title: 'Notice', type: 'success', buttonLabel: 'Done' });
+        const dialog = table.container.querySelector('.qmgrid-message-dialog');
+        equal([dialog.open, dialog.dataset.type, dialog.querySelector('.qmgrid-dialog-body').textContent], [true, 'success', 'A < B']);
+        equal(dialog.querySelector('.qmgrid-dialog-body').childElementCount, 0);
+        equal(document.activeElement.textContent, 'Done');
+        table.showMessage('Another message');
+        equal(table.container.querySelectorAll('.qmgrid-message-dialog').length, 1);
+        table.destroy();
+        equal([dialog.open, dialog.isConnected], [false, false]);
+    } finally {
+        if (table.container) table.destroy();
     }
 });
 
@@ -365,6 +401,11 @@ test('Server selections and visible exports use the loaded second page', async (
         equal(table.getSelectedRows(), [{ name: 'Second' }]);
         equal(exported(table, { selectedOnly: true }), [{ name: 'Second' }]);
         equal(exported(table, { visibleOnly: true }), [{ name: 'Second' }]);
+        table.openExportDialog();
+        const dialog = table.container.querySelector('.qmgrid-export-dialog');
+        equal(dialog.querySelector('[data-scope="all"]').parentElement.querySelector('strong').textContent, 'Loaded rows');
+        equal(dialog.querySelector('[data-scope="page"]').parentElement.hidden, true);
+        dialog.close();
         table.clearSelection().selectAll(true);
         equal(table.getSelectedRows(), [{ name: 'Second' }]);
         await nextPage(table, () => table.goToPage(1));
@@ -394,6 +435,7 @@ test('Refresh waits for retries and a timeout reports an error', async () => {
         equal(attempts, 3);
         equal(message, 'Server request timed out');
         equal(table.isLoading, false);
+        equal(table.container.querySelector('.qmgrid-message-dialog[open] h2').textContent, 'Could not load table data');
     } finally {
         table.destroy();
     }

@@ -69,6 +69,7 @@ const table = new QMGrid('#table', {
 | `includeHeaders` | Boolean | `true` | Include column headers in export |
 | `selectedOnly` | Boolean | `false` | Export only selected rows |
 | `visibleOnly` | Boolean | `false` | Export only currently visible rows |
+| `columnIndices` | Number array | All columns | Include these zero-based column indices in grid order |
 | `dateFormat` | String | `'YYYY-MM-DD'` | Date format (`'YYYY-MM-DD'`, `'MM/DD/YYYY'`, `'DD/MM/YYYY'`) |
 | `csvSeparator` | String | `','` | CSV field separator |
 | `csvMode` | String | `'spreadsheet'` | Prefix formula-like text for spreadsheet use, or use `'raw'` for data interchange |
@@ -122,13 +123,19 @@ table
 
 ## 🎨 **User Interface**
 
-### Built-in Export Dropdown
-When `exportable: true`, the table automatically includes:
-- Export button with dropdown menu
-- Four export options (CSV, Excel, PDF, Print)
-- Responsive design for mobile devices
-- Enter or Space opens the options. Tab and Shift+Tab move between them, and Escape closes them and returns focus to Export.
-- Customizable labels via language options
+### Export dialog
+
+The built-in **Export** button opens settings for format, columns, data scope,
+and filename. The footer shows how many rows and columns will be included.
+Server-side grids offer the loaded page and its selected rows, since the
+browser only has those records. Use `grid.openExportDialog()` to open the same
+settings from a custom button, or `grid.exportData(format, options)` to export
+directly.
+
+Enter or Space opens the dialog. Use Tab to move between controls and arrow
+keys to switch radio options. Escape, **Cancel**, and the close button dismiss
+the dialog and return focus. Interactive export uses the browser's native
+modal dialog support.
 
 ### Customizing Export Labels
 ```javascript
@@ -162,7 +169,8 @@ table.on('export', (data) => {
 The `export` event fires when QMGrid starts a download or opens a print view.
 If the browser blocks a print window, or an export cannot start for another
 reason, QMGrid emits `exportError` with `{ format, options, error }` and
-announces the error when the built-in export control is enabled.
+displays an error dialog. Set `errorDialogs: false` to handle errors through
+events in your application.
 
 ### Event Data Structure
 ```javascript
@@ -257,7 +265,7 @@ popup permissions and the print destinations available on the device.
 
 ## 📱 **Mobile Support**
 
-- Responsive export dropdown for mobile devices
+- Responsive export dialog for mobile devices
 - Touch-friendly export buttons
 - Mobile-optimized print layouts
 - Proper file download handling on mobile browsers
@@ -265,10 +273,10 @@ popup permissions and the print destinations available on the device.
 ## 🎨 **Styling & Theming**
 
 ### CSS Classes
-- `.export-dropdown` - Export dropdown container
 - `.export-btn` - Export button
-- `.export-menu` - Dropdown menu
-- `.export-option` - Individual export options
+- `.qmgrid-export-dialog` - Export settings
+- `.qmgrid-dialog-option` - Format, column, and scope choices
+- `.qmgrid-message-dialog` - Error and information notices
 
 ### Dark Mode Support
 The export controls inherit the grid theme.

@@ -326,7 +326,7 @@
         function removeSelectedRows() {
             const selected = table1.getSelectedRows();
             if (selected.length === 0) {
-                alert('Please select rows to remove');
+                table1.showMessage('Please select rows to remove.', { type: 'warning' });
                 return;
             }
             
@@ -346,7 +346,7 @@
         function exportSelected() {
             const selected = table1.getSelectedRows();
             if (selected.length === 0) {
-                alert('Please select rows to export');
+                table1.showMessage('Please select rows to export.', { type: 'warning' });
                 return;
             }
             
@@ -374,7 +374,7 @@
         }
 
         function editRow(id) {
-            alert(`Edit functionality for row ID: ${id}`);
+            table3.showMessage(`Edit functionality for row ID: ${id}`, { title: 'Edit row' });
         }
 
         function deleteRow(id) {
